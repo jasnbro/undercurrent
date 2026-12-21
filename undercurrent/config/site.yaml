@@ -43,6 +43,8 @@ hero:
       url: https://www.linkedin.com/in/jasnbro/
     - label: how to work with me
       url: /how-to-work-with-me
+    - label: speaking · block × obsidi
+      url: https://lnkd.in/p/eKx_SWci
 
 pages:                     # standalone long-form pages, rendered from markdown
   - slug: how-to-work-with-me
