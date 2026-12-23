@@ -34,10 +34,12 @@ hero:
     position: right 75%   # CSS object-position, for cropping on narrow screens
   intro:
     - >-
-      I build systems that lighten the load for people and machines alike.
+      I've spent ten years building data pipelines, models, and tools for
+      other engineers. When everyone keeps solving the same problem,
+      I look for the part we can solve once.
     - >-
-      I've spent ten years in data, building pipelines and data models,
-      orchestrating workflows, and improving the infrastructure behind them.
+      Undercurrent is where I bring that habit home, from planning meals
+      to keeping track of what I lift.
   links:
     - label: linkedin
       url: https://www.linkedin.com/in/jasnbro/
