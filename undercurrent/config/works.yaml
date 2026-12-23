@@ -106,11 +106,27 @@ works:
         tracking and reward, with a reason code on every no; accounts to pay
         go to the business as a notification with an attachment
 
+  - slug: atlas
+    title: ATLAS
+    tagline: how I run Undercurrent at home
+    tier: side
+    order: 1
+    published: true
+    summary:
+      - >-
+        One home server runs this portfolio and two apps. Here's what they
+        share, what I keep separate, and why this page still works when
+        the database is down.
+    link:
+      label: explore the architecture
+      url: /work/atlas
+    source: content/work/atlas.md
+
   - slug: mindless-meals
     title: mindless meals
     tagline: fewer decisions at mealtime
     tier: side
-    order: 1
+    order: 2
     published: true
     summary:
       - >-
@@ -118,14 +134,15 @@ works:
         discovering new ones, and deciding what to cook for the week.
     disclosure: I designed the app; AI coding agents built it under my direction.
     link:
-      label: view project
-      url: https://meals.undercurrentlabs.dev/
+      label: view case study
+      url: /work/mindless-meals
+    source: content/work/mindless-meals.md
 
   - slug: gym-log
     title: gym log
     tagline: a workout plan I can change without changing the app
     tier: side
-    order: 2
+    order: 3
     published: true
     summary:
       - >-
@@ -134,5 +151,6 @@ works:
         records the workouts I complete.
     disclosure: I designed the app; AI coding agents built it under my direction.
     link:
-      label: view project
-      url: https://gym.undercurrentlabs.dev/
+      label: view case study
+      url: /work/gym-log
+    source: content/work/gym-log.md
