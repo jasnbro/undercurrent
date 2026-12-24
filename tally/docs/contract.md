@@ -29,8 +29,14 @@ engine all use them. Product rules live in Notion:
 
 Any payday beyond that is **extra income**, and so is estimated pay from
 anything but the primary income. It never raises spending room.
-`policies.extra_income` says where it goes: `bonus` (free to spend), `fund`
-(one goal or reserve), or `ask`, the default.
+`policies.extra_income` says where it goes:
+
+| Option | What happens |
+|---|---|
+| `ask` (default) | It's held, and the user picks one of the options below |
+| `bonus` | Free to spend that month |
+| `top_goal` | Goes to the highest-priority unfinished goal, debt included |
+| `fund` | Goes to one named goal or reserve |
 
 **Expenses round the other way.** A weekly bill counts as 52 ÷ 12 a month,
 rounded up, because five-week months do happen. Income is counted low and

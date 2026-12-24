@@ -320,7 +320,7 @@
     },
     "ExtraAsk": {
       "additionalProperties": false,
-      "description": "Hold it as an exception until the user decides.",
+      "description": "The default. Hold it and offer the other options until the user picks one.",
       "properties": {
         "use": {
           "const": "ask",
@@ -371,6 +371,22 @@
         "item_id"
       ],
       "title": "ExtraToFund",
+      "type": "object"
+    },
+    "ExtraToTopGoal": {
+      "additionalProperties": false,
+      "description": "Put it toward the highest-priority unfinished goal, savings or payoff.",
+      "properties": {
+        "use": {
+          "const": "top_goal",
+          "title": "Use",
+          "type": "string"
+        }
+      },
+      "required": [
+        "use"
+      ],
+      "title": "ExtraToTopGoal",
       "type": "object"
     },
     "Income": {
@@ -880,7 +896,8 @@
             "mapping": {
               "ask": "#/$defs/ExtraAsk",
               "bonus": "#/$defs/ExtraBonus",
-              "fund": "#/$defs/ExtraToFund"
+              "fund": "#/$defs/ExtraToFund",
+              "top_goal": "#/$defs/ExtraToTopGoal"
             },
             "propertyName": "use"
           },
@@ -890,6 +907,9 @@
             },
             {
               "$ref": "#/$defs/ExtraBonus"
+            },
+            {
+              "$ref": "#/$defs/ExtraToTopGoal"
             },
             {
               "$ref": "#/$defs/ExtraToFund"

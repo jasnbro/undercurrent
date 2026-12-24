@@ -83,6 +83,18 @@ def test_extra_income_needs_a_real_fund(raw, target):
     rejects(raw, "isn't a goal or reserve")
 
 
+@pytest.mark.parametrize("use", ["ask", "bonus", "top_goal"])
+def test_extra_income_options(raw, use):
+    raw["policies"]["extra_income"] = {"use": use}
+    assert load_plan(json.dumps(raw)).policies.extra_income.use == use
+
+
+def test_top_goal_needs_a_goal(raw):
+    raw["policies"]["extra_income"] = {"use": "top_goal"}
+    raw["goals"] = []
+    rejects(raw, "has no goals")
+
+
 def test_extra_income_defaults_to_asking(raw):
     del raw["policies"]
     assert load_plan(json.dumps(raw)).policies.extra_income.use == "ask"

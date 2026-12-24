@@ -147,7 +147,7 @@ Investing = Annotated[InvestFixed | InvestRemaining | InvestNone, Field(discrimi
 
 
 class ExtraAsk(Model):
-    """Hold it as an exception until the user decides."""
+    """The default. Hold it and offer the other options until the user picks one."""
 
     use: Literal["ask"]
 
@@ -158,6 +158,12 @@ class ExtraBonus(Model):
     use: Literal["bonus"]
 
 
+class ExtraToTopGoal(Model):
+    """Put it toward the highest-priority unfinished goal, savings or payoff."""
+
+    use: Literal["top_goal"]
+
+
 class ExtraToFund(Model):
     """Put it toward one goal (savings or payoff) or reserve."""
 
@@ -165,7 +171,7 @@ class ExtraToFund(Model):
     item_id: ItemId
 
 
-ExtraIncomePolicy = Annotated[ExtraAsk | ExtraBonus | ExtraToFund, Field(discriminator="use")]
+ExtraIncomePolicy = Annotated[ExtraAsk | ExtraBonus | ExtraToTopGoal | ExtraToFund, Field(discriminator="use")]
 
 
 class Policies(Model):
@@ -215,6 +221,8 @@ class Plan(Model):
     @model_validator(mode="after")
     def _extra_income_goes_somewhere_real(self) -> Self:
         extra = self.policies.extra_income
+        if isinstance(extra, ExtraToTopGoal) and not self.goals:
+            raise ValueError('extra_income is "top_goal", but the plan has no goals')
         if isinstance(extra, ExtraToFund):
             funds = {item.id for item in [*self.goals, *self.reserves]}
             if extra.item_id not in funds:
