@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "name": "Fictional: a plan that fits",
+  "as_of": "2027-01-01",
+  "cash": {
+    "balance": {
+      "cents": 260000,
+      "evidence": "confirmed"
+    },
+    "protected_cushion_cents": 100000
+  },
+  "income": [
+    {
+      "id": "paycheck",
+      "name": "Paycheck",
+      "amount": {
+        "cents": 200000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "biweekly",
+        "next_date": "2027-01-08"
+      }
+    }
+  ],
+  "commitments": [
+    {
+      "id": "rent",
+      "name": "Rent",
+      "purpose": "required",
+      "amount": {
+        "cents": 140000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-02-01"
+      },
+      "source": "Lease"
+    },
+    {
+      "id": "utilities",
+      "name": "Utilities",
+      "purpose": "required",
+      "amount": {
+        "cents": 16000,
+        "evidence": "estimated"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-12"
+      },
+      "source": "Average of the last 3 bills"
+    },
+    {
+      "id": "phone",
+      "name": "Phone",
+      "purpose": "required",
+      "amount": {
+        "cents": 4500,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-20"
+      }
+    },
+    {
+      "id": "groceries",
+      "name": "Groceries",
+      "purpose": "required",
+      "amount": {
+        "cents": 10000,
+        "evidence": "estimated"
+      },
+      "schedule": {
+        "cadence": "weekly",
+        "next_date": "2027-01-02"
+      },
+      "category": "Food"
+    },
+    {
+      "id": "car-insurance",
+      "name": "Car insurance",
+      "purpose": "required",
+      "amount": {
+        "cents": 54000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "semiannual",
+        "next_date": "2027-03-10"
+      }
+    },
+    {
+      "id": "food-bank",
+      "name": "Food bank donation",
+      "purpose": "lifestyle",
+      "amount": {
+        "cents": 5000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-15"
+      },
+      "giving": true
+    }
+  ],
+  "payoffs": [
+    {
+      "id": "store-card",
+      "name": "Store card",
+      "purpose": "adjustment",
+      "priority": 1,
+      "monthly_contribution": 30000,
+      "owed": {
+        "cents": 240000,
+        "evidence": "confirmed"
+      }
+    }
+  ],
+  "goals": [
+    {
+      "id": "beach-trip",
+      "name": "Beach trip",
+      "purpose": "lifestyle",
+      "priority": 2,
+      "target_cents": 180000,
+      "balance": {
+        "cents": 60000,
+        "evidence": "confirmed"
+      },
+      "target_date": "2027-09-01"
+    }
+  ],
+  "reserves": [
+    {
+      "id": "car-repairs",
+      "name": "Car repairs",
+      "purpose": "future",
+      "priority": 1,
+      "monthly_contribution": 10000,
+      "cap_cents": 120000,
+      "balance": {
+        "cents": 40000,
+        "evidence": "confirmed"
+      }
+    }
+  ],
+  "policies": {
+    "funding_order": "reserves_first",
+    "investing": {
+      "mode": "none"
+    },
+    "when_goal_finishes": "next_goal",
+    "extra_income": {
+      "use": "fund",
+      "item_id": "store-card"
+    }
+  }
+}

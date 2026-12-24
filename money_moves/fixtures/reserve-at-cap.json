@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "name": "Fictional: a full reserve",
+  "as_of": "2027-01-01",
+  "cash": {
+    "balance": {
+      "cents": 250000,
+      "evidence": "confirmed"
+    },
+    "protected_cushion_cents": 50000
+  },
+  "income": [
+    {
+      "id": "paycheck",
+      "name": "Paycheck",
+      "amount": {
+        "cents": 300000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-05"
+      }
+    }
+  ],
+  "commitments": [
+    {
+      "id": "rent",
+      "name": "Rent",
+      "purpose": "required",
+      "amount": {
+        "cents": 150000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-02-01"
+      }
+    }
+  ],
+  "reserves": [
+    {
+      "id": "vet-visits",
+      "name": "Vet visits",
+      "purpose": "future",
+      "priority": 1,
+      "monthly_contribution": 8000,
+      "cap_cents": 80000,
+      "balance": {
+        "cents": 80000,
+        "evidence": "confirmed"
+      }
+    }
+  ]
+}
