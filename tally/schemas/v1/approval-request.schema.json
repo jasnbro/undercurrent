@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The approver comes from the signed-in session, never from this body.",
+  "properties": {
+    "proposal_id": {
+      "format": "uuid",
+      "title": "Proposal Id",
+      "type": "string"
+    },
+    "base_revision": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Base Revision"
+    }
+  },
+  "required": [
+    "proposal_id",
+    "base_revision"
+  ],
+  "title": "ApprovalRequest",
+  "type": "object"
+}

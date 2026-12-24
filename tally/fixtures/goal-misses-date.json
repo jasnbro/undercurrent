@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "name": "Fictional: a goal can't make its date",
+  "as_of": "2027-01-01",
+  "cash": {
+    "balance": {
+      "cents": 200000,
+      "evidence": "confirmed",
+      "observed_on": "2027-01-01"
+    },
+    "protected_cushion_cents": 50000
+  },
+  "income": [
+    {
+      "id": "paycheck",
+      "name": "Paycheck",
+      "primary": true,
+      "amount": {
+        "cents": 250000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-05"
+      }
+    }
+  ],
+  "commitments": [
+    {
+      "id": "rent",
+      "name": "Rent",
+      "purpose": "required",
+      "amount": {
+        "cents": 180000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-02-01"
+      }
+    },
+    {
+      "id": "groceries-and-utilities",
+      "name": "Groceries and utilities",
+      "purpose": "required",
+      "amount": {
+        "cents": 40000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-10"
+      }
+    }
+  ],
+  "goals": [
+    {
+      "id": "laptop",
+      "name": "Laptop",
+      "kind": "save",
+      "purpose": "future",
+      "priority": 1,
+      "target_cents": 150000,
+      "balance": {
+        "cents": 0,
+        "evidence": "confirmed",
+        "observed_on": "2027-01-01"
+      },
+      "target_date": "2027-04-01"
+    }
+  ]
+}

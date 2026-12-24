@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "name": "Fictional: rent is due before payday",
+  "as_of": "2027-01-01",
+  "cash": {
+    "balance": {
+      "cents": 70000,
+      "evidence": "confirmed",
+      "observed_on": "2027-01-01"
+    },
+    "protected_cushion_cents": 20000
+  },
+  "income": [
+    {
+      "id": "paycheck",
+      "name": "Paycheck",
+      "primary": true,
+      "amount": {
+        "cents": 320000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-15"
+      }
+    }
+  ],
+  "commitments": [
+    {
+      "id": "rent",
+      "name": "Rent",
+      "purpose": "required",
+      "amount": {
+        "cents": 130000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-03"
+      }
+    },
+    {
+      "id": "utilities",
+      "name": "Utilities",
+      "purpose": "required",
+      "amount": {
+        "cents": 15000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-20"
+      }
+    }
+  ]
+}

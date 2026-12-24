@@ -1,0 +1,23 @@
+[project]
+name = "tally"
+version = "0.1.0"
+description = "A living money plan. The Budget (budget/) is its deterministic planning engine."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.14.4",
+]
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.26.0",
+    "pytest>=9.2.0",
+]
+
+[tool.uv]
+# An app, not a library: uv manages the environment but doesn't build or
+# install this folder as a package.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,2007 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Amount": {
+      "additionalProperties": false,
+      "description": "Money plus how sure we are of it. Unknown is null, never zero.",
+      "properties": {
+        "cents": {
+          "anyOf": [
+            {
+              "maximum": 100000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cents"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        }
+      },
+      "required": [
+        "cents",
+        "evidence"
+      ],
+      "title": "Amount",
+      "type": "object"
+    },
+    "AmountUnknown": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "const": "AMOUNT_UNKNOWN",
+          "title": "Code",
+          "type": "string"
+        },
+        "item_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Item Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "item_id"
+      ],
+      "title": "AmountUnknown",
+      "type": "object"
+    },
+    "Balance": {
+      "additionalProperties": false,
+      "description": "A balance someone actually saw, and when. Never a projection.",
+      "properties": {
+        "cents": {
+          "anyOf": [
+            {
+              "maximum": 100000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cents"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        },
+        "observed_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required unless the balance is unknown.",
+          "title": "Observed On"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where it came from, e.g. \"bank app\".",
+          "title": "Source"
+        }
+      },
+      "required": [
+        "cents",
+        "evidence"
+      ],
+      "title": "Balance",
+      "type": "object"
+    },
+    "CapReached": {
+      "additionalProperties": false,
+      "description": "A reserve is full. Funding pauses until it's spent from.",
+      "properties": {
+        "code": {
+          "const": "CAP_REACHED",
+          "title": "Code",
+          "type": "string"
+        },
+        "item_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Item Id",
+          "type": "string"
+        },
+        "cap_cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Cap Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "item_id",
+        "cap_cents"
+      ],
+      "title": "CapReached",
+      "type": "object"
+    },
+    "Cash": {
+      "additionalProperties": false,
+      "properties": {
+        "balance": {
+          "$ref": "#/$defs/Balance",
+          "description": "Everything in the accounts that pay the bills, earmarked money included."
+        },
+        "protected_cushion_cents": {
+          "description": "Never planned for spending.",
+          "maximum": 100000000000,
+          "minimum": 0,
+          "title": "Protected Cushion Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "balance",
+        "protected_cushion_cents"
+      ],
+      "title": "Cash",
+      "type": "object"
+    },
+    "CashUnknown": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "const": "CASH_UNKNOWN",
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "CashUnknown",
+      "type": "object"
+    },
+    "Commitment": {
+      "additionalProperties": false,
+      "description": "Permanent funding: a recurring cost with no end target.",
+      "properties": {
+        "id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the numbers came from, e.g. \"lease\".",
+          "title": "Source"
+        },
+        "effective_from": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective From"
+        },
+        "effective_to": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Last day this applies.",
+          "title": "Effective To"
+        },
+        "amount": {
+          "$ref": "#/$defs/Amount",
+          "description": "Per payday or per bill, not per month. Applies until the first change."
+        },
+        "amount_changes": {
+          "default": [],
+          "description": "Earliest first. The ID stays the same.",
+          "items": {
+            "$ref": "#/$defs/DatedAmount"
+          },
+          "title": "Amount Changes",
+          "type": "array"
+        },
+        "purpose": {
+          "$ref": "#/$defs/Purpose"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Your own label.",
+          "title": "Category"
+        },
+        "giving": {
+          "default": false,
+          "description": "Counts as giving in Financial Pulse.",
+          "title": "Giving",
+          "type": "boolean"
+        },
+        "paused": {
+          "default": false,
+          "title": "Paused",
+          "type": "boolean"
+        },
+        "schedule": {
+          "$ref": "#/$defs/ExpenseSchedule"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "amount",
+        "purpose",
+        "schedule"
+      ],
+      "title": "Commitment",
+      "type": "object"
+    },
+    "CushionShort": {
+      "additionalProperties": false,
+      "description": "Bills get paid, but cash dips into the cushion. gap_cents is how far.",
+      "properties": {
+        "code": {
+          "const": "CUSHION_SHORT",
+          "title": "Code",
+          "type": "string"
+        },
+        "on_date": {
+          "format": "date",
+          "title": "On Date",
+          "type": "string"
+        },
+        "cushion_cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Cushion Cents",
+          "type": "integer"
+        },
+        "gap_cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Gap Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "on_date",
+        "cushion_cents",
+        "gap_cents"
+      ],
+      "title": "CushionShort",
+      "type": "object"
+    },
+    "DateUnknown": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "const": "DATE_UNKNOWN",
+          "title": "Code",
+          "type": "string"
+        },
+        "item_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Item Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "item_id"
+      ],
+      "title": "DateUnknown",
+      "type": "object"
+    },
+    "DatedAmount": {
+      "additionalProperties": false,
+      "description": "A new amount from a given day on, e.g. rent going up in March.",
+      "properties": {
+        "starts_on": {
+          "format": "date",
+          "title": "Starts On",
+          "type": "string"
+        },
+        "amount": {
+          "$ref": "#/$defs/Amount"
+        }
+      },
+      "required": [
+        "starts_on",
+        "amount"
+      ],
+      "title": "DatedAmount",
+      "type": "object"
+    },
+    "DeadlineMissed": {
+      "additionalProperties": false,
+      "description": "Funded, but too slowly for its date.",
+      "properties": {
+        "code": {
+          "const": "DEADLINE_MISSED",
+          "title": "Code",
+          "type": "string"
+        },
+        "item_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Item Id",
+          "type": "string"
+        },
+        "target_date": {
+          "format": "date",
+          "title": "Target Date",
+          "type": "string"
+        },
+        "projected_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null when it never gets there at this rate.",
+          "title": "Projected Date"
+        },
+        "needed_monthly_cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Needed Monthly Cents",
+          "type": "integer"
+        },
+        "funded_monthly_cents": {
+          "maximum": 100000000000,
+          "minimum": 0,
+          "title": "Funded Monthly Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "item_id",
+        "target_date",
+        "projected_date",
+        "needed_monthly_cents",
+        "funded_monthly_cents"
+      ],
+      "title": "DeadlineMissed",
+      "type": "object"
+    },
+    "Evidence": {
+      "enum": [
+        "confirmed",
+        "estimated",
+        "unknown"
+      ],
+      "title": "Evidence",
+      "type": "string"
+    },
+    "ExpenseCadence": {
+      "enum": [
+        "weekly",
+        "biweekly",
+        "semimonthly",
+        "monthly",
+        "quarterly",
+        "semiannual",
+        "annual"
+      ],
+      "title": "ExpenseCadence",
+      "type": "string"
+    },
+    "ExpenseSchedule": {
+      "additionalProperties": false,
+      "properties": {
+        "next_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Next payday or due date; later ones repeat from it. Null means unknown.",
+          "title": "Next Date"
+        },
+        "days_of_month": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "maximum": 31,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "maximum": 31,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Semimonthly only: the two days, earliest first. 31 means the last day of the month.",
+          "title": "Days Of Month"
+        },
+        "cadence": {
+          "$ref": "#/$defs/ExpenseCadence"
+        }
+      },
+      "required": [
+        "cadence"
+      ],
+      "title": "ExpenseSchedule",
+      "type": "object"
+    },
+    "ExtraAsk": {
+      "additionalProperties": false,
+      "description": "The default. Hold it and offer the other options until the user picks one.",
+      "properties": {
+        "use": {
+          "const": "ask",
+          "title": "Use",
+          "type": "string"
+        }
+      },
+      "required": [
+        "use"
+      ],
+      "title": "ExtraAsk",
+      "type": "object"
+    },
+    "ExtraBonus": {
+      "additionalProperties": false,
+      "description": "Free to spend in the month it arrives.",
+      "properties": {
+        "use": {
+          "const": "bonus",
+          "title": "Use",
+          "type": "string"
+        }
+      },
+      "required": [
+        "use"
+      ],
+      "title": "ExtraBonus",
+      "type": "object"
+    },
+    "ExtraIncomeUnassigned": {
+      "additionalProperties": false,
+      "description": "A payday beyond the reliable ones needs a job.",
+      "properties": {
+        "code": {
+          "const": "EXTRA_INCOME_UNASSIGNED",
+          "title": "Code",
+          "type": "string"
+        },
+        "item_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Item Id",
+          "type": "string"
+        },
+        "payday": {
+          "format": "date",
+          "title": "Payday",
+          "type": "string"
+        },
+        "cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "item_id",
+        "payday",
+        "cents"
+      ],
+      "title": "ExtraIncomeUnassigned",
+      "type": "object"
+    },
+    "ExtraPayday": {
+      "additionalProperties": false,
+      "description": "Money beyond reliable monthly income. Never part of spending room.",
+      "properties": {
+        "item_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Item Id",
+          "type": "string"
+        },
+        "payday": {
+          "format": "date",
+          "title": "Payday",
+          "type": "string"
+        },
+        "cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "item_id",
+        "payday",
+        "cents"
+      ],
+      "title": "ExtraPayday",
+      "type": "object"
+    },
+    "ExtraToFund": {
+      "additionalProperties": false,
+      "description": "Put it toward one goal (savings or payoff) or reserve.",
+      "properties": {
+        "use": {
+          "const": "fund",
+          "title": "Use",
+          "type": "string"
+        },
+        "item_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Item Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "use",
+        "item_id"
+      ],
+      "title": "ExtraToFund",
+      "type": "object"
+    },
+    "ExtraToTopGoal": {
+      "additionalProperties": false,
+      "description": "Put it toward the highest-priority unfinished goal, savings or payoff.",
+      "properties": {
+        "use": {
+          "const": "top_goal",
+          "title": "Use",
+          "type": "string"
+        }
+      },
+      "required": [
+        "use"
+      ],
+      "title": "ExtraToTopGoal",
+      "type": "object"
+    },
+    "FundEffect": {
+      "additionalProperties": false,
+      "description": "How one goal or reserve changes.",
+      "properties": {
+        "item_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Item Id",
+          "type": "string"
+        },
+        "monthly_before_cents": {
+          "description": "0 if the item is new.",
+          "maximum": 100000000000,
+          "minimum": 0,
+          "title": "Monthly Before Cents",
+          "type": "integer"
+        },
+        "monthly_after_cents": {
+          "description": "0 if the item was removed.",
+          "maximum": 100000000000,
+          "minimum": 0,
+          "title": "Monthly After Cents",
+          "type": "integer"
+        },
+        "change_cents": {
+          "maximum": 100000000000,
+          "minimum": -100000000000,
+          "title": "Change Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "item_id",
+        "monthly_before_cents",
+        "monthly_after_cents",
+        "change_cents"
+      ],
+      "title": "FundEffect",
+      "type": "object"
+    },
+    "GoalProjection": {
+      "additionalProperties": false,
+      "description": "Where a goal is heading.",
+      "properties": {
+        "item_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Item Id",
+          "type": "string"
+        },
+        "monthly_cents": {
+          "maximum": 100000000000,
+          "minimum": 0,
+          "title": "Monthly Cents",
+          "type": "integer"
+        },
+        "projected_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null when it never finishes at this rate.",
+          "title": "Projected Date"
+        }
+      },
+      "required": [
+        "item_id",
+        "monthly_cents",
+        "projected_date"
+      ],
+      "title": "GoalProjection",
+      "type": "object"
+    },
+    "Impact": {
+      "additionalProperties": false,
+      "description": "After minus before. Null when either side is unknown.",
+      "properties": {
+        "spending_room_change_cents": {
+          "anyOf": [
+            {
+              "maximum": 100000000000,
+              "minimum": -100000000000,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Spending Room Change Cents"
+        },
+        "lowest_cash_change_cents": {
+          "anyOf": [
+            {
+              "maximum": 100000000000,
+              "minimum": -100000000000,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lowest Cash Change Cents"
+        }
+      },
+      "required": [
+        "spending_room_change_cents",
+        "lowest_cash_change_cents"
+      ],
+      "title": "Impact",
+      "type": "object"
+    },
+    "Income": {
+      "additionalProperties": false,
+      "description": "Take-home pay.\n\nEstimated pay counts as reliable only for the primary income. Any other\nestimated income is extra income until it's confirmed.",
+      "properties": {
+        "id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the numbers came from, e.g. \"lease\".",
+          "title": "Source"
+        },
+        "effective_from": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective From"
+        },
+        "effective_to": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Last day this applies.",
+          "title": "Effective To"
+        },
+        "amount": {
+          "$ref": "#/$defs/Amount",
+          "description": "Per payday or per bill, not per month. Applies until the first change."
+        },
+        "amount_changes": {
+          "default": [],
+          "description": "Earliest first. The ID stays the same.",
+          "items": {
+            "$ref": "#/$defs/DatedAmount"
+          },
+          "title": "Amount Changes",
+          "type": "array"
+        },
+        "primary": {
+          "default": false,
+          "description": "Your main income. Exactly one, if there's any income.",
+          "title": "Primary",
+          "type": "boolean"
+        },
+        "schedule": {
+          "$ref": "#/$defs/IncomeSchedule"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "amount",
+        "schedule"
+      ],
+      "title": "Income",
+      "type": "object"
+    },
+    "IncomeCadence": {
+      "enum": [
+        "weekly",
+        "biweekly",
+        "semimonthly",
+        "monthly",
+        "quarterly",
+        "annual",
+        "one_time",
+        "irregular"
+      ],
+      "title": "IncomeCadence",
+      "type": "string"
+    },
+    "IncomeSchedule": {
+      "additionalProperties": false,
+      "properties": {
+        "next_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Next payday or due date; later ones repeat from it. Null means unknown.",
+          "title": "Next Date"
+        },
+        "days_of_month": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "maximum": 31,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "maximum": 31,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Semimonthly only: the two days, earliest first. 31 means the last day of the month.",
+          "title": "Days Of Month"
+        },
+        "cadence": {
+          "$ref": "#/$defs/IncomeCadence"
+        }
+      },
+      "required": [
+        "cadence"
+      ],
+      "title": "IncomeSchedule",
+      "type": "object"
+    },
+    "IncomeShortfall": {
+      "additionalProperties": false,
+      "description": "Reliable monthly income doesn't cover the monthly commitments.",
+      "properties": {
+        "code": {
+          "const": "INCOME_SHORTFALL",
+          "title": "Code",
+          "type": "string"
+        },
+        "reliable_income_cents": {
+          "maximum": 100000000000,
+          "minimum": 0,
+          "title": "Reliable Income Cents",
+          "type": "integer"
+        },
+        "needed_cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Needed Cents",
+          "type": "integer"
+        },
+        "gap_cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Gap Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "reliable_income_cents",
+        "needed_cents",
+        "gap_cents"
+      ],
+      "title": "IncomeShortfall",
+      "type": "object"
+    },
+    "InvestFixed": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "const": "fixed",
+          "title": "Mode",
+          "type": "string"
+        },
+        "monthly_cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Monthly Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "mode",
+        "monthly_cents"
+      ],
+      "title": "InvestFixed",
+      "type": "object"
+    },
+    "InvestNone": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "const": "none",
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "title": "InvestNone",
+      "type": "object"
+    },
+    "InvestRemaining": {
+      "additionalProperties": false,
+      "description": "Invest what's left after needs, the cushion, reserves and goals.",
+      "properties": {
+        "mode": {
+          "const": "remaining",
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "title": "InvestRemaining",
+      "type": "object"
+    },
+    "PayoffGoal": {
+      "additionalProperties": false,
+      "description": "Target-based funding: additional payments that bring a debt to zero.\n\nThe required payment is a bill, so it's a Commitment. Never count it here too.",
+      "properties": {
+        "id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the numbers came from, e.g. \"lease\".",
+          "title": "Source"
+        },
+        "effective_from": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective From"
+        },
+        "effective_to": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Last day this applies.",
+          "title": "Effective To"
+        },
+        "purpose": {
+          "$ref": "#/$defs/Purpose"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Your own label.",
+          "title": "Category"
+        },
+        "giving": {
+          "default": false,
+          "description": "Counts as giving in Financial Pulse.",
+          "title": "Giving",
+          "type": "boolean"
+        },
+        "paused": {
+          "default": false,
+          "title": "Paused",
+          "type": "boolean"
+        },
+        "priority": {
+          "description": "1 is funded first.",
+          "maximum": 999,
+          "minimum": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "monthly_contribution": {
+          "anyOf": [
+            {
+              "maximum": 100000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What you chose to put in. Null lets the engine work it out.",
+          "title": "Monthly Contribution"
+        },
+        "kind": {
+          "const": "pay_off",
+          "title": "Kind",
+          "type": "string"
+        },
+        "owed": {
+          "$ref": "#/$defs/Balance"
+        },
+        "target_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Date"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "purpose",
+        "priority",
+        "kind",
+        "owed"
+      ],
+      "title": "PayoffGoal",
+      "type": "object"
+    },
+    "Plan": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "currency": {
+          "const": "USD",
+          "default": "USD",
+          "title": "Currency",
+          "type": "string"
+        },
+        "as_of": {
+          "description": "The day calculations start from, never today. Each balance has its own observed_on.",
+          "format": "date",
+          "title": "As Of",
+          "type": "string"
+        },
+        "cash": {
+          "$ref": "#/$defs/Cash"
+        },
+        "income": {
+          "items": {
+            "$ref": "#/$defs/Income"
+          },
+          "title": "Income",
+          "type": "array"
+        },
+        "commitments": {
+          "items": {
+            "$ref": "#/$defs/Commitment"
+          },
+          "title": "Commitments",
+          "type": "array"
+        },
+        "goals": {
+          "default": [],
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "pay_off": "#/$defs/PayoffGoal",
+                "save": "#/$defs/SavingsGoal"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/SavingsGoal"
+              },
+              {
+                "$ref": "#/$defs/PayoffGoal"
+              }
+            ]
+          },
+          "title": "Goals",
+          "type": "array"
+        },
+        "reserves": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Reserve"
+          },
+          "title": "Reserves",
+          "type": "array"
+        },
+        "policies": {
+          "$ref": "#/$defs/Policies",
+          "default": {
+            "funding_order": "reserves_first",
+            "investing": {
+              "mode": "none"
+            },
+            "when_goal_finishes": "ask",
+            "extra_income": {
+              "use": "ask"
+            }
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "name",
+        "as_of",
+        "cash",
+        "income",
+        "commitments"
+      ],
+      "title": "Plan",
+      "type": "object"
+    },
+    "PlanSummary": {
+      "additionalProperties": false,
+      "description": "What the money can do in a normal month, at the amounts in effect on the plan's as_of.\n\nNull means an unknown amount makes the number unsupportable. `reasons`\nsays which one.",
+      "properties": {
+        "reliable_income_cents": {
+          "anyOf": [
+            {
+              "maximum": 100000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reliable Income Cents"
+        },
+        "commitments_cents": {
+          "anyOf": [
+            {
+              "maximum": 100000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Commitments Cents"
+        },
+        "contributions_cents": {
+          "anyOf": [
+            {
+              "maximum": 100000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Goals, reserves and investing.",
+          "title": "Contributions Cents"
+        },
+        "spending_room_cents": {
+          "anyOf": [
+            {
+              "maximum": 100000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Spending Room Cents"
+        },
+        "shortfall_cents": {
+          "anyOf": [
+            {
+              "maximum": 100000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Shortfall Cents"
+        },
+        "lowest_cash_cents": {
+          "anyOf": [
+            {
+              "maximum": 100000000000,
+              "minimum": -100000000000,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Lowest projected cash, earmarked money excluded.",
+          "title": "Lowest Cash Cents"
+        },
+        "extra_paydays": {
+          "items": {
+            "$ref": "#/$defs/ExtraPayday"
+          },
+          "title": "Extra Paydays",
+          "type": "array"
+        },
+        "projections": {
+          "items": {
+            "$ref": "#/$defs/GoalProjection"
+          },
+          "title": "Projections",
+          "type": "array"
+        },
+        "reasons": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "AMOUNT_UNKNOWN": "#/$defs/AmountUnknown",
+                "CAP_REACHED": "#/$defs/CapReached",
+                "CASH_UNKNOWN": "#/$defs/CashUnknown",
+                "CUSHION_SHORT": "#/$defs/CushionShort",
+                "DATE_UNKNOWN": "#/$defs/DateUnknown",
+                "DEADLINE_MISSED": "#/$defs/DeadlineMissed",
+                "EXTRA_INCOME_UNASSIGNED": "#/$defs/ExtraIncomeUnassigned",
+                "INCOME_SHORTFALL": "#/$defs/IncomeShortfall",
+                "PRIORITY_DISPLACED": "#/$defs/PriorityDisplaced",
+                "STRETCH_GOAL": "#/$defs/StretchGoal",
+                "TARGET_REACHED": "#/$defs/TargetReached",
+                "TIMING_GAP": "#/$defs/TimingGap"
+              },
+              "propertyName": "code"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/IncomeShortfall"
+              },
+              {
+                "$ref": "#/$defs/TimingGap"
+              },
+              {
+                "$ref": "#/$defs/CushionShort"
+              },
+              {
+                "$ref": "#/$defs/DeadlineMissed"
+              },
+              {
+                "$ref": "#/$defs/StretchGoal"
+              },
+              {
+                "$ref": "#/$defs/PriorityDisplaced"
+              },
+              {
+                "$ref": "#/$defs/TargetReached"
+              },
+              {
+                "$ref": "#/$defs/CapReached"
+              },
+              {
+                "$ref": "#/$defs/ExtraIncomeUnassigned"
+              },
+              {
+                "$ref": "#/$defs/AmountUnknown"
+              },
+              {
+                "$ref": "#/$defs/DateUnknown"
+              },
+              {
+                "$ref": "#/$defs/CashUnknown"
+              }
+            ]
+          },
+          "title": "Reasons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "reliable_income_cents",
+        "commitments_cents",
+        "contributions_cents",
+        "spending_room_cents",
+        "shortfall_cents",
+        "lowest_cash_cents",
+        "extra_paydays",
+        "projections",
+        "reasons"
+      ],
+      "title": "PlanSummary",
+      "type": "object"
+    },
+    "Policies": {
+      "additionalProperties": false,
+      "description": "Choices the user made once, so the engine doesn't have to ask again.",
+      "properties": {
+        "funding_order": {
+          "default": "reserves_first",
+          "enum": [
+            "reserves_first",
+            "goals_first"
+          ],
+          "title": "Funding Order",
+          "type": "string"
+        },
+        "investing": {
+          "default": {
+            "mode": "none"
+          },
+          "discriminator": {
+            "mapping": {
+              "fixed": "#/$defs/InvestFixed",
+              "none": "#/$defs/InvestNone",
+              "remaining": "#/$defs/InvestRemaining"
+            },
+            "propertyName": "mode"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/InvestFixed"
+            },
+            {
+              "$ref": "#/$defs/InvestRemaining"
+            },
+            {
+              "$ref": "#/$defs/InvestNone"
+            }
+          ],
+          "title": "Investing"
+        },
+        "when_goal_finishes": {
+          "default": "ask",
+          "enum": [
+            "ask",
+            "next_goal",
+            "spending_room"
+          ],
+          "title": "When Goal Finishes",
+          "type": "string"
+        },
+        "extra_income": {
+          "default": {
+            "use": "ask"
+          },
+          "discriminator": {
+            "mapping": {
+              "ask": "#/$defs/ExtraAsk",
+              "bonus": "#/$defs/ExtraBonus",
+              "fund": "#/$defs/ExtraToFund",
+              "top_goal": "#/$defs/ExtraToTopGoal"
+            },
+            "propertyName": "use"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ExtraAsk"
+            },
+            {
+              "$ref": "#/$defs/ExtraBonus"
+            },
+            {
+              "$ref": "#/$defs/ExtraToTopGoal"
+            },
+            {
+              "$ref": "#/$defs/ExtraToFund"
+            }
+          ],
+          "title": "Extra Income"
+        }
+      },
+      "title": "Policies",
+      "type": "object"
+    },
+    "PriorityDisplaced": {
+      "additionalProperties": false,
+      "description": "A higher priority took the money this one needed.",
+      "properties": {
+        "code": {
+          "const": "PRIORITY_DISPLACED",
+          "title": "Code",
+          "type": "string"
+        },
+        "item_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Item Id",
+          "type": "string"
+        },
+        "displaced_by": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Displaced By",
+          "type": "string"
+        },
+        "gap_monthly_cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Gap Monthly Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "item_id",
+        "displaced_by",
+        "gap_monthly_cents"
+      ],
+      "title": "PriorityDisplaced",
+      "type": "object"
+    },
+    "Purpose": {
+      "enum": [
+        "required",
+        "adjustment",
+        "future",
+        "lifestyle"
+      ],
+      "title": "Purpose",
+      "type": "string"
+    },
+    "Reserve": {
+      "additionalProperties": false,
+      "description": "Conditional funding: refill up to a cap, pause, resume after spending.",
+      "properties": {
+        "id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the numbers came from, e.g. \"lease\".",
+          "title": "Source"
+        },
+        "effective_from": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective From"
+        },
+        "effective_to": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Last day this applies.",
+          "title": "Effective To"
+        },
+        "purpose": {
+          "$ref": "#/$defs/Purpose"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Your own label.",
+          "title": "Category"
+        },
+        "giving": {
+          "default": false,
+          "description": "Counts as giving in Financial Pulse.",
+          "title": "Giving",
+          "type": "boolean"
+        },
+        "paused": {
+          "default": false,
+          "title": "Paused",
+          "type": "boolean"
+        },
+        "priority": {
+          "description": "1 is funded first.",
+          "maximum": 999,
+          "minimum": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "monthly_contribution": {
+          "anyOf": [
+            {
+              "maximum": 100000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What you chose to put in. Null lets the engine work it out.",
+          "title": "Monthly Contribution"
+        },
+        "cap_cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Cap Cents",
+          "type": "integer"
+        },
+        "balance": {
+          "$ref": "#/$defs/Balance"
+        },
+        "in_cash_balance": {
+          "default": true,
+          "description": "True if this money sits in the accounts counted in cash.balance, so it isn't counted twice.",
+          "title": "In Cash Balance",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "purpose",
+        "priority",
+        "cap_cents",
+        "balance"
+      ],
+      "title": "Reserve",
+      "type": "object"
+    },
+    "SavingsGoal": {
+      "additionalProperties": false,
+      "description": "Target-based funding: save up to a target, then stop.",
+      "properties": {
+        "id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the numbers came from, e.g. \"lease\".",
+          "title": "Source"
+        },
+        "effective_from": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective From"
+        },
+        "effective_to": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Last day this applies.",
+          "title": "Effective To"
+        },
+        "purpose": {
+          "$ref": "#/$defs/Purpose"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Your own label.",
+          "title": "Category"
+        },
+        "giving": {
+          "default": false,
+          "description": "Counts as giving in Financial Pulse.",
+          "title": "Giving",
+          "type": "boolean"
+        },
+        "paused": {
+          "default": false,
+          "title": "Paused",
+          "type": "boolean"
+        },
+        "priority": {
+          "description": "1 is funded first.",
+          "maximum": 999,
+          "minimum": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "monthly_contribution": {
+          "anyOf": [
+            {
+              "maximum": 100000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What you chose to put in. Null lets the engine work it out.",
+          "title": "Monthly Contribution"
+        },
+        "kind": {
+          "const": "save",
+          "title": "Kind",
+          "type": "string"
+        },
+        "target_cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Target Cents",
+          "type": "integer"
+        },
+        "balance": {
+          "$ref": "#/$defs/Balance"
+        },
+        "in_cash_balance": {
+          "default": true,
+          "description": "True if this money sits in the accounts counted in cash.balance, so it isn't counted twice.",
+          "title": "In Cash Balance",
+          "type": "boolean"
+        },
+        "target_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Date"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "purpose",
+        "priority",
+        "kind",
+        "target_cents",
+        "balance"
+      ],
+      "title": "SavingsGoal",
+      "type": "object"
+    },
+    "StretchGoal": {
+      "additionalProperties": false,
+      "description": "Nothing is left to fund it.",
+      "properties": {
+        "code": {
+          "const": "STRETCH_GOAL",
+          "title": "Code",
+          "type": "string"
+        },
+        "item_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Item Id",
+          "type": "string"
+        },
+        "needed_monthly_cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Needed Monthly Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "item_id",
+        "needed_monthly_cents"
+      ],
+      "title": "StretchGoal",
+      "type": "object"
+    },
+    "TargetReached": {
+      "additionalProperties": false,
+      "description": "A savings goal hit its target or a debt reached zero. Funding stops.",
+      "properties": {
+        "code": {
+          "const": "TARGET_REACHED",
+          "title": "Code",
+          "type": "string"
+        },
+        "item_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Item Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "item_id"
+      ],
+      "title": "TargetReached",
+      "type": "object"
+    },
+    "TimingGap": {
+      "additionalProperties": false,
+      "description": "Cash runs out when this bill is due, even if the month adds up. gap_cents is how far below zero.",
+      "properties": {
+        "code": {
+          "const": "TIMING_GAP",
+          "title": "Code",
+          "type": "string"
+        },
+        "item_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Item Id",
+          "type": "string"
+        },
+        "due_date": {
+          "format": "date",
+          "title": "Due Date",
+          "type": "string"
+        },
+        "gap_cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Gap Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "item_id",
+        "due_date",
+        "gap_cents"
+      ],
+      "title": "TimingGap",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A previewed change. Approving it saves exactly `proposed_plan`.",
+  "properties": {
+    "proposal_id": {
+      "format": "uuid",
+      "title": "Proposal Id",
+      "type": "string"
+    },
+    "base_revision": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null for a first plan.",
+      "title": "Base Revision"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "expires_at": {
+      "format": "date-time",
+      "title": "Expires At",
+      "type": "string"
+    },
+    "proposed_plan": {
+      "$ref": "#/$defs/Plan"
+    },
+    "before": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PlanSummary"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null for a first plan."
+    },
+    "after": {
+      "$ref": "#/$defs/PlanSummary"
+    },
+    "fund_effects": {
+      "items": {
+        "$ref": "#/$defs/FundEffect"
+      },
+      "title": "Fund Effects",
+      "type": "array"
+    },
+    "impact": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Impact"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null for a first plan."
+    }
+  },
+  "required": [
+    "proposal_id",
+    "base_revision",
+    "created_at",
+    "expires_at",
+    "proposed_plan",
+    "before",
+    "after",
+    "fund_effects",
+    "impact"
+  ],
+  "title": "Proposal",
+  "type": "object"
+}

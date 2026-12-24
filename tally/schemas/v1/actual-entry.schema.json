@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "BalanceCorrection": {
+      "additionalProperties": false,
+      "description": "The real balance, when it doesn't match ours.",
+      "properties": {
+        "idempotency_key": {
+          "description": "Sending the same key twice records the entry once.",
+          "maxLength": 100,
+          "minLength": 8,
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "effective_date": {
+          "format": "date",
+          "title": "Effective Date",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "manual",
+            "bank"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "kind": {
+          "const": "balance_correction",
+          "title": "Kind",
+          "type": "string"
+        },
+        "balance_cents": {
+          "maximum": 100000000000,
+          "minimum": 0,
+          "title": "Balance Cents",
+          "type": "integer"
+        },
+        "item_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null corrects cash.balance.",
+          "title": "Item Id"
+        }
+      },
+      "required": [
+        "idempotency_key",
+        "effective_date",
+        "source",
+        "kind",
+        "balance_cents",
+        "item_id"
+      ],
+      "title": "BalanceCorrection",
+      "type": "object"
+    },
+    "Reversal": {
+      "additionalProperties": false,
+      "description": "Undoes one whole entry. Both stay on record.",
+      "properties": {
+        "idempotency_key": {
+          "description": "Sending the same key twice records the entry once.",
+          "maxLength": 100,
+          "minLength": 8,
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "effective_date": {
+          "format": "date",
+          "title": "Effective Date",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "manual",
+            "bank"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "kind": {
+          "const": "reversal",
+          "title": "Kind",
+          "type": "string"
+        },
+        "reverses": {
+          "format": "uuid",
+          "title": "Reverses",
+          "type": "string"
+        }
+      },
+      "required": [
+        "idempotency_key",
+        "effective_date",
+        "source",
+        "kind",
+        "reverses"
+      ],
+      "title": "Reversal",
+      "type": "object"
+    },
+    "Spend": {
+      "additionalProperties": false,
+      "properties": {
+        "idempotency_key": {
+          "description": "Sending the same key twice records the entry once.",
+          "maxLength": 100,
+          "minLength": 8,
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "effective_date": {
+          "format": "date",
+          "title": "Effective Date",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "manual",
+            "bank"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "kind": {
+          "const": "spend",
+          "title": "Kind",
+          "type": "string"
+        },
+        "cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Cents",
+          "type": "integer"
+        },
+        "item_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The plan item it belongs to, if any.",
+          "title": "Item Id"
+        }
+      },
+      "required": [
+        "idempotency_key",
+        "effective_date",
+        "source",
+        "kind",
+        "cents"
+      ],
+      "title": "Spend",
+      "type": "object"
+    },
+    "Withdrawal": {
+      "additionalProperties": false,
+      "description": "Money taken out of a goal or reserve.",
+      "properties": {
+        "idempotency_key": {
+          "description": "Sending the same key twice records the entry once.",
+          "maxLength": 100,
+          "minLength": 8,
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "effective_date": {
+          "format": "date",
+          "title": "Effective Date",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "manual",
+            "bank"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "kind": {
+          "const": "withdrawal",
+          "title": "Kind",
+          "type": "string"
+        },
+        "cents": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000,
+          "title": "Cents",
+          "type": "integer"
+        },
+        "item_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Item Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "idempotency_key",
+        "effective_date",
+        "source",
+        "kind",
+        "cents",
+        "item_id"
+      ],
+      "title": "Withdrawal",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "balance_correction": "#/$defs/BalanceCorrection",
+      "reversal": "#/$defs/Reversal",
+      "spend": "#/$defs/Spend",
+      "withdrawal": "#/$defs/Withdrawal"
+    },
+    "propertyName": "kind"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Spend"
+    },
+    {
+      "$ref": "#/$defs/Withdrawal"
+    },
+    {
+      "$ref": "#/$defs/BalanceCorrection"
+    },
+    {
+      "$ref": "#/$defs/Reversal"
+    }
+  ]
+}

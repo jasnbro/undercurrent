@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Approval": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "approved",
+          "title": "Status",
+          "type": "string"
+        },
+        "proposal_id": {
+          "format": "uuid",
+          "title": "Proposal Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "status",
+        "proposal_id",
+        "revision"
+      ],
+      "title": "Approval",
+      "type": "object"
+    },
+    "Rejection": {
+      "additionalProperties": false,
+      "description": "Nothing was changed.",
+      "properties": {
+        "status": {
+          "const": "rejected",
+          "title": "Status",
+          "type": "string"
+        },
+        "proposal_id": {
+          "format": "uuid",
+          "title": "Proposal Id",
+          "type": "string"
+        },
+        "why": {
+          "description": "not_found also covers someone else's proposal, so it doesn't reveal that one exists.",
+          "enum": [
+            "not_found",
+            "expired",
+            "stale",
+            "already_decided"
+          ],
+          "title": "Why",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "proposal_id",
+        "why"
+      ],
+      "title": "Rejection",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "approved": "#/$defs/Approval",
+      "rejected": "#/$defs/Rejection"
+    },
+    "propertyName": "status"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Approval"
+    },
+    {
+      "$ref": "#/$defs/Rejection"
+    }
+  ]
+}

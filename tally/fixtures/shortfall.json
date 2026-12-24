@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "name": "Fictional: income doesn't cover the bills",
+  "as_of": "2027-01-01",
+  "cash": {
+    "balance": {
+      "cents": 150000,
+      "evidence": "confirmed",
+      "observed_on": "2027-01-01"
+    },
+    "protected_cushion_cents": 50000
+  },
+  "income": [
+    {
+      "id": "paycheck",
+      "name": "Paycheck",
+      "primary": true,
+      "amount": {
+        "cents": 140000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "semimonthly",
+        "days_of_month": [
+          15,
+          31
+        ]
+      }
+    }
+  ],
+  "commitments": [
+    {
+      "id": "rent",
+      "name": "Rent",
+      "purpose": "required",
+      "amount": {
+        "cents": 165000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-02-01"
+      }
+    },
+    {
+      "id": "car-payment",
+      "name": "Car payment",
+      "purpose": "required",
+      "amount": {
+        "cents": 39000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-18"
+      }
+    },
+    {
+      "id": "utilities",
+      "name": "Utilities",
+      "purpose": "required",
+      "amount": {
+        "cents": 18000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-20"
+      }
+    },
+    {
+      "id": "car-insurance",
+      "name": "Car insurance",
+      "purpose": "required",
+      "amount": {
+        "cents": 14000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-22"
+      }
+    },
+    {
+      "id": "phone",
+      "name": "Phone",
+      "purpose": "required",
+      "amount": {
+        "cents": 6000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-25"
+      }
+    },
+    {
+      "id": "groceries",
+      "name": "Groceries",
+      "purpose": "required",
+      "amount": {
+        "cents": 12000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "weekly",
+        "next_date": "2027-01-02"
+      }
+    }
+  ],
+  "goals": [
+    {
+      "id": "new-couch",
+      "name": "New couch",
+      "kind": "save",
+      "purpose": "lifestyle",
+      "priority": 1,
+      "target_cents": 90000,
+      "balance": {
+        "cents": 0,
+        "evidence": "confirmed",
+        "observed_on": "2027-01-01"
+      },
+      "target_date": "2027-07-01"
+    }
+  ]
+}
