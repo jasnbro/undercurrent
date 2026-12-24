@@ -130,8 +130,7 @@ paragraph, concrete and specific, not general advice.
   mutation-test by deleting the guard to confirm a test fails.
   (postgres/scripts/backup.sh.)
 
-
-  - **A PR description is the permanent record of the change, not a note to
+- **A PR description is the permanent record of the change, not a note to
   the reviewer.** Use these headings: *What changed*, *Why*, *How*,
   *Testing*, plus *Known limits* if there are any. If the owner has to set
   something up after merging, put that checklist first, under *Before this
