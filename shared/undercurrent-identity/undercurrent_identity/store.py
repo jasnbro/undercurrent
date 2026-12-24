@@ -32,6 +32,7 @@ from sqlalchemy import (
     update,
 )
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import IntegrityError
 
 from .tokens import hash_token, new_id
 
@@ -45,6 +46,7 @@ users = Table(
     Column("display_name", String(120), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("disabled_at", DateTime(timezone=True)),
+    Column("admin_at", DateTime(timezone=True)),  # set = admin, only from ATLAS
 )
 
 app_grants = Table(
@@ -98,13 +100,22 @@ challenges = Table(
     "challenges",
     metadata,
     Column("id", String(32), primary_key=True),
-    Column("kind", String(16), nullable=False),  # register | authenticate
+    Column("kind", String(16), nullable=False),  # register | authenticate | admin
     Column("challenge", LargeBinary, nullable=False),
     Column("user_id", String(32)),
     Column("link_hash", String(64)),
     Column("display_name", String(120)),
+    Column("action", Text),  # kind "admin": the exact action being confirmed, as JSON
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("expires_at", DateTime(timezone=True), nullable=False),
+)
+
+# "I lost my passkey" requests waiting for an admin. One per account at most.
+recovery_requests = Table(
+    "recovery_requests",
+    metadata,
+    Column("user_id", String(32), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("requested_at", DateTime(timezone=True), nullable=False),
 )
 
 SESSION_LIFETIME = timedelta(days=90)
@@ -130,6 +141,11 @@ def normalize_email(email: str) -> str:
     return email
 
 
+class LastAdminError(ValueError):
+    def __init__(self):
+        super().__init__("That's the only active admin. Make someone else an admin first.")
+
+
 @dataclass(frozen=True)
 class User:
     id: str
@@ -137,6 +153,7 @@ class User:
     display_name: str
     apps: frozenset[str] = field(default_factory=frozenset)
     disabled: bool = False
+    is_admin: bool = False
 
     def can_use(self, app: str) -> bool:
         return not self.disabled and app in self.apps
@@ -158,7 +175,7 @@ class Store:
     # --- users ------------------------------------------------------------
     def _user_from_row(self, conn, row) -> User:
         apps = frozenset(conn.execute(select(app_grants.c.app).where(app_grants.c.user_id == row.id)).scalars())
-        return User(row.id, row.email, row.display_name, apps, row.disabled_at is not None)
+        return User(row.id, row.email, row.display_name, apps, row.disabled_at is not None, row.admin_at is not None)
 
     def get_user(self, user_id: str) -> User | None:
         with self.engine.connect() as conn:
@@ -192,11 +209,55 @@ class Store:
         with self.engine.begin() as c:
             c.execute(delete(app_grants).where(and_(app_grants.c.user_id == user_id, app_grants.c.app == app)))
 
+    def _keep_an_admin(self, conn, losing_user_id: str) -> None:
+        """Raise if this account is the last active admin. Locks the admin rows,
+        so two admins can't remove each other at the same moment."""
+        active = conn.execute(
+            select(users.c.id)
+            .where(and_(users.c.admin_at.is_not(None), users.c.disabled_at.is_(None)))
+            .order_by(users.c.id)
+            .with_for_update()
+        ).scalars().all()
+        if active == [losing_user_id]:
+            raise LastAdminError()
+
+    def set_admin(self, user_id: str, admin: bool) -> None:
+        """Only the ATLAS commands call this; no web route does."""
+        with self.engine.begin() as c:
+            if not admin:
+                self._keep_an_admin(c, user_id)
+            c.execute(update(users).where(users.c.id == user_id).values(admin_at=now() if admin else None))
+
     def set_disabled(self, user_id: str, disabled: bool) -> None:
         with self.engine.begin() as c:
+            if disabled:
+                self._keep_an_admin(c, user_id)
             c.execute(update(users).where(users.c.id == user_id).values(disabled_at=now() if disabled else None))
             if disabled:
                 c.execute(delete(sessions).where(sessions.c.user_id == user_id))
+
+    # --- recovery requests --------------------------------------------------
+    def request_recovery(self, email: str) -> None:
+        """Note that someone asked for a recovery link. Unknown and disabled
+        accounts are ignored without saying so; repeats don't pile up."""
+        user = self.get_user_by_email(email)
+        if user is None or user.disabled:
+            return
+        try:
+            with self.engine.begin() as c:
+                c.execute(insert(recovery_requests).values(user_id=user.id, requested_at=now()))
+        except IntegrityError:
+            pass  # already waiting
+
+    def open_recovery_requests(self) -> list[tuple[User, datetime]]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(select(recovery_requests).order_by(recovery_requests.c.requested_at)).all()
+        found = ((self.get_user(r.user_id), _aware(r.requested_at)) for r in rows)
+        return [(u, at) for u, at in found if u and not u.disabled]
+
+    def clear_recovery_request(self, user_id: str) -> None:
+        with self.engine.begin() as c:
+            c.execute(delete(recovery_requests).where(recovery_requests.c.user_id == user_id))
 
     # --- links ------------------------------------------------------------
     def create_link(self, kind: str, email: str, apps: list[str] | tuple[str, ...] = (), days: int = 7) -> str:
@@ -357,6 +418,12 @@ class Store:
             with self.engine.begin() as c:
                 c.execute(update(sessions).where(sessions.c.token_hash == h).values(last_seen_at=t))
         return user
+
+    def signed_in_since(self, token: str) -> datetime | None:
+        with self.engine.connect() as conn:
+            return _aware(
+                conn.execute(select(sessions.c.created_at).where(sessions.c.token_hash == hash_token(token))).scalar()
+            )
 
     def end_session(self, token: str) -> None:
         with self.engine.begin() as c:

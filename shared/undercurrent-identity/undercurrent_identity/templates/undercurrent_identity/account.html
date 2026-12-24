@@ -3,6 +3,7 @@
 {% block content %}
 <h1>{{ user.display_name }}</h1>
 <p class="uc-muted">{{ user.email }}</p>
+{% if user.is_admin %}<p><a class="uc-btn" href="/auth/people">People{% if waiting %} · {{ waiting }} waiting for a recovery link{% endif %}</a></p>{% endif %}
 <h2>Apps</h2>
 {% if user.apps %}<p>{% for a in user.apps | sort %}{{ app_label(a) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% else %}<p class="uc-muted">No apps yet.</p>{% endif %}
 <h2>Passkeys</h2>

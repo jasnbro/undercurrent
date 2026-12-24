@@ -1,0 +1,20 @@
+{% extends "undercurrent_identity/base.html" %}
+{% block title %}Lost your passkey? · Undercurrent{% endblock %}
+{% block content %}
+{% if done %}
+<h1>Request received</h1>
+<p>If that email has an account, the owner can now see your request. They'll send you a recovery link themselves, so watch for a message from them.</p>
+<p class="uc-muted">In a hurry? Message them directly.</p>
+{% else %}
+<h1>Lost your passkey?</h1>
+<p>Ask for a recovery link. It lets you set up a new passkey and keep your account and data.</p>
+<form method="post" action="/auth/recover">
+  <label class="uc-field">Your email
+    <input type="email" name="email" autocomplete="email" maxlength="320" required placeholder="The one you were invited with">
+  </label>
+  <button type="submit" class="uc-btn uc-btn--primary uc-btn--wide">Request a recovery link</button>
+  <p class="uc-auth__status" role="status" data-kind="error">{{ error or "" }}</p>
+</form>
+{% endif %}
+<p><a href="/auth/sign-in">Back to sign in</a></p>
+{% endblock %}

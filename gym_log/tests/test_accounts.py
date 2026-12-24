@@ -123,3 +123,15 @@ def test_identity_copy_is_up_to_date():
         return
     r = subprocess.run([str(SYNC), "--check", "gym_log"], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
+
+
+def test_admins_see_only_their_own_workouts(make_app, data_dir):
+    data_dir.own_everything()
+    app = make_app()
+    owner, admin = owner_client(app), app.test_client()
+    assert put(owner, "2026-11-11", weight=99).status_code == 200
+    ident = app.extensions["undercurrent_identity"]
+    uid = sign_in(admin, ident, "admin@example.com")
+    ident.store.set_admin(uid, True)
+    assert admin.get("/auth/people").status_code == 200
+    assert admin.get("/api/gym/sessions").json == []
