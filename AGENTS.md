@@ -129,3 +129,14 @@ paragraph, concrete and specific, not general advice.
   a half-written file. Give every step its own `|| return 1`. Then
   mutation-test by deleting the guard to confirm a test fails.
   (postgres/scripts/backup.sh.)
+
+
+  - **A PR description is the permanent record of the change, not a note to
+  the reviewer.** Use these headings: *What changed*, *Why*, *How*,
+  *Testing*, plus *Known limits* if there are any. If the owner has to set
+  something up after merging, put that checklist first, under *Before this
+  works*. Leave out reading order and "please check" notes; those go in
+  chat or a PR comment. Unanswered decisions go last, under *Open
+  questions*, and get replaced with the answers before merging. (#90's
+  first description was a review guide that never said why the change
+  existed.)
