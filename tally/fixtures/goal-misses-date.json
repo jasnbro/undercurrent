@@ -14,6 +14,7 @@
     {
       "id": "paycheck",
       "name": "Paycheck",
+      "primary": true,
       "amount": {
         "cents": 250000,
         "evidence": "confirmed"
@@ -56,6 +57,7 @@
     {
       "id": "laptop",
       "name": "Laptop",
+      "kind": "save",
       "purpose": "future",
       "priority": 1,
       "target_cents": 150000,

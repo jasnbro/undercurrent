@@ -28,7 +28,7 @@ def test_stub_proposal_round_trips(current, base):
 
 
 def test_stub_uses_ids_from_the_sample_plan():
-    items = [*PLAN.income, *PLAN.payoffs, *PLAN.goals, *PLAN.reserves]
+    items = [*PLAN.income, *PLAN.goals, *PLAN.reserves]
     summary = StubEngine().summarize(PLAN)
     used = {x.item_id for x in [*summary.extra_paydays, *summary.projections]}
     assert used <= {item.id for item in items}

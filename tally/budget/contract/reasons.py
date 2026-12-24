@@ -67,7 +67,7 @@ class PriorityDisplaced(Model):
 
 
 class TargetReached(Model):
-    """A goal hit its target or a payoff reached zero. Funding stops."""
+    """A savings goal hit its target or a debt reached zero. Funding stops."""
 
     code: Literal["TARGET_REACHED"]
     item_id: ItemId

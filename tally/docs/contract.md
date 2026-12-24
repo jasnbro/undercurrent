@@ -13,6 +13,8 @@ engine all use them. Product rules live in Notion:
 | **Money is whole cents.** Floats are rejected, even `12.0` | JSON has no decimal type. Cents mean the same thing in the file, API and database |
 | **Income is what every month is sure to have**, not a yearly average | $2,000 biweekly averages $4,333 a month, but ten months of the year bring $4,000 |
 | **Plan items have permanent readable IDs** (`car-insurance`). Budgets, revisions and proposals get UUIDs | People and AI tools edit these files. An ID never changes, even when the name does |
+| **Paying off debt is a kind of goal** (`"kind": "pay_off"`), for additional payments only. The required payment is a bill, so it's a commitment | Extra paychecks can pay down debt, and the minimum is never counted twice |
+| **Estimated income counts as reliable only if it's the primary income** | A guess at side income shouldn't raise spending room |
 | **Every file has `schema_version`, and unknown fields are errors** | `"ammount"` should fail, not drop a bill |
 
 ### Reliable and extra income
@@ -25,9 +27,10 @@ engine all use them. Product rules live in Notion:
 | Monthly | 1 |
 | Quarterly, annual, one-time, irregular | 0 |
 
-Any payday beyond that is **extra income**. It never raises spending room.
+Any payday beyond that is **extra income**, and so is estimated pay from
+anything but the primary income. It never raises spending room.
 `policies.extra_income` says where it goes: `bonus` (free to spend), `fund`
-(one payoff, goal or reserve), or `ask`, the default.
+(one goal or reserve), or `ask`, the default.
 
 **Expenses round the other way.** A weekly bill counts as 52 ÷ 12 a month,
 rounded up, because five-week months do happen. Income is counted low and
@@ -47,17 +50,14 @@ paydays and due dates to find bills that land before the money does.
 - **Putting money into a goal is recorded by updating its balance.** A planned
   contribution never counts as one that happened.
 
-## Chosen while building (please check these)
+## Chosen while building
 
-- **Payoffs are separate from goals.** Extra paychecks can pay down debt, so a
-  debt needs a balance that shrinks. The minimum payment stays a commitment; a
-  payoff is only the extra. **Interest isn't modeled in v1**, so payoff dates
-  will look slightly early.
+- **Interest isn't modeled in v1**, so payoff dates will look slightly early.
+- **One income must be marked `primary`** whenever a plan has any income, so the
+  rule above never depends on a guess.
 - **`in_cash_balance` stops double counting.** It says a goal's money is in the
   same accounts as `cash.balance`, so the engine subtracts it. It defaults to
   true, the cautious answer.
-- **Estimated income still counts as reliable income.** Only an unknown amount
-  makes the total unknown.
 - **Unknown is `null`, never 0.** One unknown bill makes spending room `null`,
   with a reason naming the bill.
 - **A change is a whole proposed plan.** Editing one field and importing a file

@@ -55,8 +55,13 @@ class _Recurring(_Item):
 
 
 class Income(_Recurring):
-    """Take-home pay."""
+    """Take-home pay.
 
+    Estimated pay counts as reliable only for the primary income. Any other
+    estimated income is extra income until it's confirmed.
+    """
+
+    primary: bool = Field(default=False, description="Your main income. Exactly one, if there's any income.")
     schedule: IncomeSchedule
 
 
@@ -80,9 +85,10 @@ class _Funded(_Allocation):
     )
 
 
-class Goal(_Funded):
+class SavingsGoal(_Funded):
     """Target-based funding: save up to a target, then stop."""
 
+    kind: Literal["save"]
     target_cents: PositiveCents
     balance: Balance
     in_cash_balance: bool = Field(
@@ -92,14 +98,18 @@ class Goal(_Funded):
     target_date: date | None = None
 
 
-class Payoff(_Funded):
-    """Target-based funding: pay a debt down to zero.
+class PayoffGoal(_Funded):
+    """Target-based funding: additional payments that bring a debt to zero.
 
-    The required minimum payment is a Commitment. This is only the extra.
+    The required payment is a bill, so it's a Commitment. Never count it here too.
     """
 
+    kind: Literal["pay_off"]
     owed: Balance
     target_date: date | None = None
+
+
+Goal = Annotated[SavingsGoal | PayoffGoal, Field(discriminator="kind")]
 
 
 class Reserve(_Funded):
@@ -149,7 +159,7 @@ class ExtraBonus(Model):
 
 
 class ExtraToFund(Model):
-    """Put it toward one payoff, goal or reserve."""
+    """Put it toward one goal (savings or payoff) or reserve."""
 
     use: Literal["fund"]
     item_id: ItemId
@@ -161,9 +171,7 @@ ExtraIncomePolicy = Annotated[ExtraAsk | ExtraBonus | ExtraToFund, Field(discrim
 class Policies(Model):
     """Choices the user made once, so the engine doesn't have to ask again."""
 
-    funding_order: Literal["reserves_first", "goals_first"] = Field(
-        default="reserves_first", description="Payoffs count as goals here."
-    )
+    funding_order: Literal["reserves_first", "goals_first"] = "reserves_first"
     investing: Investing = InvestNone(mode="none")
     when_goal_finishes: Literal["ask", "next_goal", "spending_room"] = "ask"
     extra_income: ExtraIncomePolicy = ExtraAsk(use="ask")
@@ -177,7 +185,6 @@ class Plan(Model):
     cash: Cash
     income: list[Income]
     commitments: list[Commitment]
-    payoffs: list[Payoff] = []
     goals: list[Goal] = []
     reserves: list[Reserve] = []
     policies: Policies = Policies()
@@ -185,16 +192,22 @@ class Plan(Model):
     @model_validator(mode="after")
     def _ids_are_unique(self) -> Self:
         seen: set[str] = set()
-        for item in [*self.income, *self.commitments, *self.payoffs, *self.goals, *self.reserves]:
+        for item in [*self.income, *self.commitments, *self.goals, *self.reserves]:
             if item.id in seen:
                 raise ValueError(f'two items share the id "{item.id}"')
             seen.add(item.id)
         return self
 
     @model_validator(mode="after")
+    def _one_primary_income(self) -> Self:
+        if self.income and sum(income.primary for income in self.income) != 1:
+            raise ValueError('mark exactly one income as "primary": true')
+        return self
+
+    @model_validator(mode="after")
     def _balances_were_already_seen(self) -> Self:
-        balances = [self.cash.balance, *(p.owed for p in self.payoffs)]
-        balances += [item.balance for item in [*self.goals, *self.reserves]]
+        balances = [self.cash.balance, *(reserve.balance for reserve in self.reserves)]
+        balances += [goal.owed if isinstance(goal, PayoffGoal) else goal.balance for goal in self.goals]
         if any(b.observed_on and b.observed_on > self.as_of for b in balances):
             raise ValueError("a balance was observed after as_of")
         return self
@@ -203,7 +216,7 @@ class Plan(Model):
     def _extra_income_goes_somewhere_real(self) -> Self:
         extra = self.policies.extra_income
         if isinstance(extra, ExtraToFund):
-            funds = {item.id for item in [*self.payoffs, *self.goals, *self.reserves]}
+            funds = {item.id for item in [*self.goals, *self.reserves]}
             if extra.item_id not in funds:
-                raise ValueError(f'extra_income points at "{extra.item_id}", which isn\'t a payoff, goal or reserve')
+                raise ValueError(f'extra_income points at "{extra.item_id}", which isn\'t a goal or reserve')
         return self

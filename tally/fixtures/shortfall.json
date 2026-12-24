@@ -14,6 +14,7 @@
     {
       "id": "paycheck",
       "name": "Paycheck",
+      "primary": true,
       "amount": {
         "cents": 140000,
         "evidence": "confirmed"
@@ -111,6 +112,7 @@
     {
       "id": "new-couch",
       "name": "New couch",
+      "kind": "save",
       "purpose": "lifestyle",
       "priority": 1,
       "target_cents": 90000,

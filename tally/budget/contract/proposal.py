@@ -22,7 +22,7 @@ class ExtraPayday(Model):
 
 
 class GoalProjection(Model):
-    """Where a goal or payoff is heading."""
+    """Where a goal is heading."""
 
     item_id: ItemId
     monthly_cents: Cents
@@ -38,7 +38,7 @@ class PlanSummary(Model):
 
     reliable_income_cents: Cents | None
     commitments_cents: Cents | None
-    contributions_cents: Cents | None = Field(description="Payoffs, goals, reserves and investing.")
+    contributions_cents: Cents | None = Field(description="Goals, reserves and investing.")
     spending_room_cents: Cents | None
     shortfall_cents: Cents | None
     lowest_cash_cents: SignedCents | None = Field(description="Lowest projected cash, earmarked money excluded.")
@@ -54,7 +54,7 @@ class PlanSummary(Model):
 
 
 class FundEffect(Model):
-    """How one payoff, goal or reserve changes."""
+    """How one goal or reserve changes."""
 
     item_id: ItemId
     monthly_before_cents: Cents = Field(description="0 if the item is new.")

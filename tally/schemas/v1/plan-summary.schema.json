@@ -251,7 +251,7 @@
     },
     "GoalProjection": {
       "additionalProperties": false,
-      "description": "Where a goal or payoff is heading.",
+      "description": "Where a goal is heading.",
       "properties": {
         "item_id": {
           "maxLength": 64,
@@ -393,7 +393,7 @@
     },
     "TargetReached": {
       "additionalProperties": false,
-      "description": "A goal hit its target or a payoff reached zero. Funding stops.",
+      "description": "A savings goal hit its target or a debt reached zero. Funding stops.",
       "properties": {
         "code": {
           "const": "TARGET_REACHED",
@@ -491,7 +491,7 @@
           "type": "null"
         }
       ],
-      "description": "Payoffs, goals, reserves and investing.",
+      "description": "Goals, reserves and investing.",
       "title": "Contributions Cents"
     },
     "spending_room_cents": {

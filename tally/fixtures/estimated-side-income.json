@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "name": "Fictional: a side income that's only an estimate",
+  "as_of": "2027-01-01",
+  "cash": {
+    "balance": {
+      "cents": 250000,
+      "evidence": "confirmed",
+      "observed_on": "2027-01-01"
+    },
+    "protected_cushion_cents": 50000
+  },
+  "income": [
+    {
+      "id": "paycheck",
+      "name": "Paycheck",
+      "primary": true,
+      "amount": {
+        "cents": 300000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-05"
+      }
+    },
+    {
+      "id": "tutoring",
+      "name": "Tutoring",
+      "amount": {
+        "cents": 50000,
+        "evidence": "estimated"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-01-20"
+      }
+    }
+  ],
+  "commitments": [
+    {
+      "id": "rent",
+      "name": "Rent",
+      "purpose": "required",
+      "amount": {
+        "cents": 150000,
+        "evidence": "confirmed"
+      },
+      "schedule": {
+        "cadence": "monthly",
+        "next_date": "2027-02-01"
+      }
+    }
+  ]
+}

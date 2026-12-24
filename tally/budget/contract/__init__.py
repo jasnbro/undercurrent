@@ -9,10 +9,11 @@ from .plan import (
     Goal,
     Income,
     Investing,
-    Payoff,
+    PayoffGoal,
     Plan,
     Policies,
     Reserve,
+    SavingsGoal,
 )
 from .proposal import (
     Approval,
@@ -61,7 +62,7 @@ __all__ = [
     "Income",
     "IncomeSchedule",
     "Investing",
-    "Payoff",
+    "PayoffGoal",
     "Plan",
     "PlanSummary",
     "Policies",
@@ -72,6 +73,7 @@ __all__ = [
     "Reserve",
     "Reversal",
     "Revision",
+    "SavingsGoal",
     "Spend",
     "Withdrawal",
 ]

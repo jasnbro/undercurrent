@@ -33,6 +33,7 @@ def test_fixture_loads_and_round_trips(path):
 def test_all_fixtures_exist():
     assert {p.stem for p in FIXTURES} == {
         "fits", "shortfall", "bill-before-payday", "goal-misses-date", "reserve-at-cap", "rent-goes-up",
+        "estimated-side-income",
         "unknown-amount",
     }
 
@@ -45,7 +46,7 @@ def test_money_must_be_whole_cents(raw, money):
 
 def test_negative_money_is_rejected(raw):
     raw["goals"][0]["target_cents"] = -1
-    rejects(raw, "goals.0.target_cents")
+    rejects(raw, "goals.0.save.target_cents")
 
 
 def test_a_typo_is_an_error(raw):
@@ -79,7 +80,7 @@ def test_ids_are_readable_slugs(raw, bad):
 @pytest.mark.parametrize("target", ["nope", "rent"])
 def test_extra_income_needs_a_real_fund(raw, target):
     raw["policies"]["extra_income"]["item_id"] = target
-    rejects(raw, "isn't a payoff, goal or reserve")
+    rejects(raw, "isn't a goal or reserve")
 
 
 def test_extra_income_defaults_to_asking(raw):
@@ -120,7 +121,7 @@ def test_known_balances_need_a_date(raw):
     "where",
     [
         lambda p: p["cash"]["balance"],
-        lambda p: p["payoffs"][0]["owed"],
+        lambda p: p["goals"][1]["owed"],
         lambda p: p["goals"][0]["balance"],
         lambda p: p["reserves"][0]["balance"],
     ],
@@ -150,6 +151,23 @@ def test_bad_amount_changes(raw, section, days, item, message):
     changes = [{"starts_on": d, "amount": {"cents": 1, "evidence": "confirmed"}} for d in days]
     raw[section][0] |= item | {"amount_changes": changes}
     rejects(raw, message)
+
+
+@pytest.mark.parametrize("flags", [(False, False), (True, True)], ids=["none", "two"])
+def test_exactly_one_primary_income(raw, flags):
+    raw["income"] = [raw["income"][0] | {"id": f"pay-{i}", "primary": flag} for i, flag in enumerate(flags)]
+    rejects(raw, "exactly one income")
+
+
+def test_a_plan_can_have_no_income(raw):
+    raw["income"] = []
+    assert load_plan(json.dumps(raw)).income == []
+
+
+@pytest.mark.parametrize("wrong", [{"kind": "pay_off"}, {"kind": "wish"}, {"owed": None}])
+def test_goal_kinds_do_not_mix(raw, wrong):
+    raw["goals"][0] |= wrong
+    rejects(raw, "goals.0")
 
 
 def test_other_schema_versions_are_rejected(raw):
