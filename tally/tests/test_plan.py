@@ -30,9 +30,10 @@ def test_fixture_loads_and_round_trips(path):
     Draft202012Validator(schema).validate(json.loads(path.read_text()))
 
 
-def test_all_six_fixtures_exist():
+def test_all_fixtures_exist():
     assert {p.stem for p in FIXTURES} == {
-        "fits", "shortfall", "bill-before-payday", "goal-misses-date", "reserve-at-cap", "unknown-amount",
+        "fits", "shortfall", "bill-before-payday", "goal-misses-date", "reserve-at-cap", "rent-goes-up",
+        "unknown-amount",
     }
 
 
@@ -108,6 +109,47 @@ def test_bad_schedules(raw, schedule, message):
 def test_effective_dates_in_order(raw):
     raw["commitments"][0] |= {"effective_from": "2027-02-01", "effective_to": "2027-01-01"}
     rejects(raw, "before effective_from")
+
+
+def test_known_balances_need_a_date(raw):
+    del raw["goals"][0]["balance"]["observed_on"]
+    rejects(raw, "needs observed_on")
+
+
+@pytest.mark.parametrize(
+    "where",
+    [
+        lambda p: p["cash"]["balance"],
+        lambda p: p["payoffs"][0]["owed"],
+        lambda p: p["goals"][0]["balance"],
+        lambda p: p["reserves"][0]["balance"],
+    ],
+    ids=["cash", "payoff", "goal", "reserve"],
+)
+def test_a_balance_cannot_be_from_the_future(raw, where):
+    where(raw)["observed_on"] = "2027-01-02"
+    rejects(raw, "observed after as_of")
+
+
+def test_an_unknown_balance_is_allowed(raw):
+    raw["cash"]["balance"] = {"cents": None, "evidence": "unknown"}
+    assert load_plan(json.dumps(raw)).cash.balance.cents is None
+
+
+@pytest.mark.parametrize("section", ["income", "commitments"])
+@pytest.mark.parametrize(
+    ("days", "item", "message"),
+    [
+        (["2027-03-01", "2027-02-01"], {}, "earliest first"),
+        (["2027-03-01", "2027-03-01"], {}, "different dates"),
+        (["2027-03-01"], {"effective_from": "2027-03-01"}, "after effective_from"),
+        (["2027-03-01"], {"effective_to": "2027-02-01"}, "after effective_to"),
+    ],
+)
+def test_bad_amount_changes(raw, section, days, item, message):
+    changes = [{"starts_on": d, "amount": {"cents": 1, "evidence": "confirmed"}} for d in days]
+    raw[section][0] |= item | {"amount_changes": changes}
+    rejects(raw, message)
 
 
 def test_other_schema_versions_are_rejected(raw):

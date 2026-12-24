@@ -5,7 +5,8 @@
   "cash": {
     "balance": {
       "cents": 150000,
-      "evidence": "confirmed"
+      "evidence": "confirmed",
+      "observed_on": "2027-01-01"
     },
     "protected_cushion_cents": 50000
   },
@@ -115,7 +116,8 @@
       "target_cents": 90000,
       "balance": {
         "cents": 0,
-        "evidence": "confirmed"
+        "evidence": "confirmed",
+        "observed_on": "2027-01-01"
       },
       "target_date": "2027-07-01"
     }

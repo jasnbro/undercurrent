@@ -5,7 +5,8 @@
   "cash": {
     "balance": {
       "cents": 260000,
-      "evidence": "confirmed"
+      "evidence": "confirmed",
+      "observed_on": "2027-01-01"
     },
     "protected_cushion_cents": 100000
   },
@@ -116,7 +117,8 @@
       "monthly_contribution": 30000,
       "owed": {
         "cents": 240000,
-        "evidence": "confirmed"
+        "evidence": "confirmed",
+        "observed_on": "2027-01-01"
       }
     }
   ],
@@ -129,7 +131,9 @@
       "target_cents": 180000,
       "balance": {
         "cents": 60000,
-        "evidence": "confirmed"
+        "evidence": "confirmed",
+        "observed_on": "2026-12-18",
+        "source": "Savings app"
       },
       "target_date": "2027-09-01"
     }
@@ -144,7 +148,8 @@
       "cap_cents": 120000,
       "balance": {
         "cents": 40000,
-        "evidence": "confirmed"
+        "evidence": "confirmed",
+        "observed_on": "2027-01-01"
       }
     }
   ],

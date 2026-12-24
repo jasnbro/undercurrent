@@ -1,5 +1,5 @@
 [project]
-name = "money-moves"
+name = "tally"
 version = "0.1.0"
 description = "A living money plan. The Budget (budget/) is its deterministic planning engine."
 requires-python = ">=3.12,<3.13"

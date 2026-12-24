@@ -30,7 +30,7 @@ class GoalProjection(Model):
 
 
 class PlanSummary(Model):
-    """What the money can do in a normal month.
+    """What the money can do in a normal month, at the amounts in effect on the plan's as_of.
 
     Null means an unknown amount makes the number unsupportable. `reasons`
     says which one.

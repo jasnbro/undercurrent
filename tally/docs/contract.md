@@ -3,7 +3,7 @@
 The models in `budget/contract/` define the plan file, what the engine
 returns, and what gets approved and recorded. The import, API, screens and
 engine all use them. Product rules live in Notion:
-[Money Moves](https://app.notion.com/p/412f09a477208142ad86d8f11e93f7e0),
+[Tally](https://app.notion.com/p/412f09a477208142ad86d8f11e93f7e0),
 [Budget engine](https://app.notion.com/p/3faf09a47720814191d1e9ffe8118d79).
 
 ## Decided by the owner, December 24, 2026
@@ -36,6 +36,17 @@ costs are counted in full.
 Monthly totals aren't enough by themselves, so the engine also walks real
 paydays and due dates to find bills that land before the money does.
 
+## From the budget lifecycle section, December 24, 2026
+
+- **Every balance has its own `observed_on` date** and an optional `source`. A
+  three-week-old savings balance can't pass as today's. How old is too old is
+  still open (#88).
+- **A known future change stays on the same item.** Income and commitments can
+  list `amount_changes`, so rent going up in March keeps the ID `rent`. A new
+  pay schedule is a new item.
+- **Putting money into a goal is recorded by updating its balance.** A planned
+  contribution never counts as one that happened.
+
 ## Chosen while building (please check these)
 
 - **Payoffs are separate from goals.** Extra paychecks can pay down debt, so a
@@ -66,9 +77,6 @@ paydays and due dates to find bills that land before the money does.
 ## Left out on purpose
 
 - **Import diff** (added, changed, omitted items): #72.
-- **Setting money aside.** The spec records spending, withdrawals and
-  corrections, but nothing for a deposit into a goal. For now that's a balance
-  correction. **#87 needs to decide.**
 - Household members, several budgets (#89), MCP, bank sync.
 
 ## Limits of the JSON Schema

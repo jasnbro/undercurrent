@@ -1,25 +1,26 @@
 {
   "schema_version": 1,
-  "name": "Fictional: rent is due before payday",
+  "name": "Fictional: one bill's amount is unknown",
   "as_of": "2027-01-01",
   "cash": {
     "balance": {
-      "cents": 70000,
-      "evidence": "confirmed"
+      "cents": 250000,
+      "evidence": "confirmed",
+      "observed_on": "2027-01-01"
     },
-    "protected_cushion_cents": 20000
+    "protected_cushion_cents": 50000
   },
   "income": [
     {
       "id": "paycheck",
       "name": "Paycheck",
       "amount": {
-        "cents": 320000,
+        "cents": 300000,
         "evidence": "confirmed"
       },
       "schedule": {
         "cadence": "monthly",
-        "next_date": "2027-01-15"
+        "next_date": "2027-01-05"
       }
     }
   ],
@@ -29,25 +30,25 @@
       "name": "Rent",
       "purpose": "required",
       "amount": {
-        "cents": 130000,
+        "cents": 150000,
         "evidence": "confirmed"
       },
       "schedule": {
         "cadence": "monthly",
-        "next_date": "2027-01-03"
+        "next_date": "2027-02-01"
       }
     },
     {
-      "id": "utilities",
-      "name": "Utilities",
+      "id": "water",
+      "name": "Water",
       "purpose": "required",
       "amount": {
-        "cents": 15000,
-        "evidence": "confirmed"
+        "cents": null,
+        "evidence": "unknown"
       },
       "schedule": {
-        "cadence": "monthly",
-        "next_date": "2027-01-20"
+        "cadence": "quarterly",
+        "next_date": "2027-02-15"
       }
     }
   ]

@@ -7,7 +7,9 @@ from pydantic import Field, model_validator
 
 from .types import (
     Amount,
+    Balance,
     Cents,
+    DatedAmount,
     ExpenseSchedule,
     IncomeSchedule,
     ItemId,
@@ -34,10 +36,27 @@ class _Item(Model):
         return self
 
 
-class Income(_Item):
-    """Take-home pay, per payday."""
+class _Recurring(_Item):
+    """Money that repeats, and may change to a new amount on a known day."""
 
-    amount: Amount
+    amount: Amount = Field(description="Per payday or per bill, not per month. Applies until the first change.")
+    amount_changes: list[DatedAmount] = Field(default=[], description="Earliest first. The ID stays the same.")
+
+    @model_validator(mode="after")
+    def _changes_in_order(self) -> Self:
+        days = [change.starts_on for change in self.amount_changes]
+        if days != sorted(set(days)):
+            raise ValueError("amount_changes needs different dates, earliest first")
+        if days and self.effective_from and days[0] <= self.effective_from:
+            raise ValueError("the first amount change must come after effective_from")
+        if days and self.effective_to and days[-1] > self.effective_to:
+            raise ValueError("an amount change starts after effective_to")
+        return self
+
+
+class Income(_Recurring):
+    """Take-home pay."""
+
     schedule: IncomeSchedule
 
 
@@ -48,10 +67,9 @@ class _Allocation(_Item):
     paused: bool = False
 
 
-class Commitment(_Allocation):
+class Commitment(_Allocation, _Recurring):
     """Permanent funding: a recurring cost with no end target."""
 
-    amount: Amount = Field(description="Per occurrence, not per month.")
     schedule: ExpenseSchedule
 
 
@@ -66,7 +84,7 @@ class Goal(_Funded):
     """Target-based funding: save up to a target, then stop."""
 
     target_cents: PositiveCents
-    balance: Amount
+    balance: Balance
     in_cash_balance: bool = Field(
         default=True,
         description="True if this money sits in the accounts counted in cash.balance, so it isn't counted twice.",
@@ -80,7 +98,7 @@ class Payoff(_Funded):
     The required minimum payment is a Commitment. This is only the extra.
     """
 
-    owed: Amount
+    owed: Balance
     target_date: date | None = None
 
 
@@ -88,7 +106,7 @@ class Reserve(_Funded):
     """Conditional funding: refill up to a cap, pause, resume after spending."""
 
     cap_cents: PositiveCents
-    balance: Amount
+    balance: Balance
     in_cash_balance: bool = Field(
         default=True,
         description="True if this money sits in the accounts counted in cash.balance, so it isn't counted twice.",
@@ -96,7 +114,7 @@ class Reserve(_Funded):
 
 
 class Cash(Model):
-    balance: Amount = Field(description="Everything in the accounts that pay the bills, earmarked money included.")
+    balance: Balance = Field(description="Everything in the accounts that pay the bills, earmarked money included.")
     protected_cushion_cents: Cents = Field(description="Never planned for spending.")
 
 
@@ -155,7 +173,7 @@ class Plan(Model):
     schema_version: Literal[1]
     name: Name
     currency: Literal["USD"] = "USD"
-    as_of: date = Field(description="The day the balances were true. Calculations start here, never from today.")
+    as_of: date = Field(description="The day calculations start from, never today. Each balance has its own observed_on.")
     cash: Cash
     income: list[Income]
     commitments: list[Commitment]
@@ -171,6 +189,14 @@ class Plan(Model):
             if item.id in seen:
                 raise ValueError(f'two items share the id "{item.id}"')
             seen.add(item.id)
+        return self
+
+    @model_validator(mode="after")
+    def _balances_were_already_seen(self) -> Self:
+        balances = [self.cash.balance, *(p.owed for p in self.payoffs)]
+        balances += [item.balance for item in [*self.goals, *self.reserves]]
+        if any(b.observed_on and b.observed_on > self.as_of for b in balances):
+            raise ValueError("a balance was observed after as_of")
         return self
 
     @model_validator(mode="after")

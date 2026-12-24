@@ -452,7 +452,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "What the money can do in a normal month.\n\nNull means an unknown amount makes the number unsupportable. `reasons`\nsays which one.",
+  "description": "What the money can do in a normal month, at the amounts in effect on the plan's as_of.\n\nNull means an unknown amount makes the number unsupportable. `reasons`\nsays which one.",
   "properties": {
     "reliable_income_cents": {
       "anyOf": [

@@ -29,11 +29,68 @@
       "title": "Amount",
       "type": "object"
     },
+    "Balance": {
+      "additionalProperties": false,
+      "description": "A balance someone actually saw, and when. Never a projection.",
+      "properties": {
+        "cents": {
+          "anyOf": [
+            {
+              "maximum": 100000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cents"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        },
+        "observed_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required unless the balance is unknown.",
+          "title": "Observed On"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where it came from, e.g. \"bank app\".",
+          "title": "Source"
+        }
+      },
+      "required": [
+        "cents",
+        "evidence"
+      ],
+      "title": "Balance",
+      "type": "object"
+    },
     "Cash": {
       "additionalProperties": false,
       "properties": {
         "balance": {
-          "$ref": "#/$defs/Amount",
+          "$ref": "#/$defs/Balance",
           "description": "Everything in the accounts that pay the bills, earmarked money included."
         },
         "protected_cushion_cents": {
@@ -109,6 +166,19 @@
           "description": "Last day this applies.",
           "title": "Effective To"
         },
+        "amount": {
+          "$ref": "#/$defs/Amount",
+          "description": "Per payday or per bill, not per month. Applies until the first change."
+        },
+        "amount_changes": {
+          "default": [],
+          "description": "Earliest first. The ID stays the same.",
+          "items": {
+            "$ref": "#/$defs/DatedAmount"
+          },
+          "title": "Amount Changes",
+          "type": "array"
+        },
         "purpose": {
           "$ref": "#/$defs/Purpose"
         },
@@ -138,10 +208,6 @@
           "title": "Paused",
           "type": "boolean"
         },
-        "amount": {
-          "$ref": "#/$defs/Amount",
-          "description": "Per occurrence, not per month."
-        },
         "schedule": {
           "$ref": "#/$defs/ExpenseSchedule"
         }
@@ -149,11 +215,31 @@
       "required": [
         "id",
         "name",
-        "purpose",
         "amount",
+        "purpose",
         "schedule"
       ],
       "title": "Commitment",
+      "type": "object"
+    },
+    "DatedAmount": {
+      "additionalProperties": false,
+      "description": "A new amount from a given day on, e.g. rent going up in March.",
+      "properties": {
+        "starts_on": {
+          "format": "date",
+          "title": "Starts On",
+          "type": "string"
+        },
+        "amount": {
+          "$ref": "#/$defs/Amount"
+        }
+      },
+      "required": [
+        "starts_on",
+        "amount"
+      ],
+      "title": "DatedAmount",
       "type": "object"
     },
     "Evidence": {
@@ -403,7 +489,7 @@
           "type": "integer"
         },
         "balance": {
-          "$ref": "#/$defs/Amount"
+          "$ref": "#/$defs/Balance"
         },
         "in_cash_balance": {
           "default": true,
@@ -438,7 +524,7 @@
     },
     "Income": {
       "additionalProperties": false,
-      "description": "Take-home pay, per payday.",
+      "description": "Take-home pay.",
       "properties": {
         "id": {
           "maxLength": 64,
@@ -495,7 +581,17 @@
           "title": "Effective To"
         },
         "amount": {
-          "$ref": "#/$defs/Amount"
+          "$ref": "#/$defs/Amount",
+          "description": "Per payday or per bill, not per month. Applies until the first change."
+        },
+        "amount_changes": {
+          "default": [],
+          "description": "Earliest first. The ID stays the same.",
+          "items": {
+            "$ref": "#/$defs/DatedAmount"
+          },
+          "title": "Amount Changes",
+          "type": "array"
         },
         "schedule": {
           "$ref": "#/$defs/IncomeSchedule"
@@ -741,7 +837,7 @@
           "title": "Monthly Contribution"
         },
         "owed": {
-          "$ref": "#/$defs/Amount"
+          "$ref": "#/$defs/Balance"
         },
         "target_date": {
           "anyOf": [
@@ -971,7 +1067,7 @@
           "type": "integer"
         },
         "balance": {
-          "$ref": "#/$defs/Amount"
+          "$ref": "#/$defs/Balance"
         },
         "in_cash_balance": {
           "default": true,
@@ -1012,7 +1108,7 @@
       "type": "string"
     },
     "as_of": {
-      "description": "The day the balances were true. Calculations start here, never from today.",
+      "description": "The day calculations start from, never today. Each balance has its own observed_on.",
       "format": "date",
       "title": "As Of",
       "type": "string"

@@ -12,6 +12,7 @@ The right-hand column is worked out by hand. #20's engine has to match it.
 | `bill-before-payday.json` | The month adds up but the dates don't | Income covers the bills, but rent on January 3 leaves cash $600.00 below zero until payday on the 15th |
 | `goal-misses-date.json` | A goal is too fast for its funding | The laptop needs $500.00 a month for three months and only $300.00 is free |
 | `reserve-at-cap.json` | A full reserve | The reserve gets $0.00 even though $80.00 is planned |
+| `rent-goes-up.json` | An amount changes on a known day | Spending room is $1,500.00 in January and $1,400.00 from March 1, with one rent item throughout |
 | `unknown-amount.json` | A bill of unknown size | Spending room is unknown. It is never worked out as if water were $0 |
 
 In `fits.json`, groceries are $100 a week: 52 weeks ÷ 12 months, rounded up

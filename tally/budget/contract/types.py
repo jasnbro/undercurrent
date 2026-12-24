@@ -49,6 +49,26 @@ class Amount(Model):
         return self
 
 
+class DatedAmount(Model):
+    """A new amount from a given day on, e.g. rent going up in March."""
+
+    starts_on: date
+    amount: Amount
+
+
+class Balance(Amount):
+    """A balance someone actually saw, and when. Never a projection."""
+
+    observed_on: date | None = Field(default=None, description="Required unless the balance is unknown.")
+    source: Note | None = Field(default=None, description='Where it came from, e.g. "bank app".')
+
+    @model_validator(mode="after")
+    def _known_balances_are_dated(self) -> Self:
+        if (self.cents is None) != (self.observed_on is None):
+            raise ValueError("a known balance needs observed_on, and an unknown one can't have it")
+        return self
+
+
 class Purpose(StrEnum):
     required = "required"
     adjustment = "adjustment"

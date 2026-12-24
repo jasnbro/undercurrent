@@ -1,11 +1,12 @@
 {
   "schema_version": 1,
-  "name": "Fictional: a full reserve",
+  "name": "Fictional: rent goes up in March",
   "as_of": "2027-01-01",
   "cash": {
     "balance": {
       "cents": 250000,
-      "evidence": "confirmed"
+      "evidence": "confirmed",
+      "observed_on": "2027-01-01"
     },
     "protected_cushion_cents": 50000
   },
@@ -35,21 +36,16 @@
       "schedule": {
         "cadence": "monthly",
         "next_date": "2027-02-01"
-      }
-    }
-  ],
-  "reserves": [
-    {
-      "id": "vet-visits",
-      "name": "Vet visits",
-      "purpose": "future",
-      "priority": 1,
-      "monthly_contribution": 8000,
-      "cap_cents": 80000,
-      "balance": {
-        "cents": 80000,
-        "evidence": "confirmed"
-      }
+      },
+      "amount_changes": [
+        {
+          "starts_on": "2027-03-01",
+          "amount": {
+            "cents": 160000,
+            "evidence": "confirmed"
+          }
+        }
+      ]
     }
   ]
 }

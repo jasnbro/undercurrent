@@ -1,25 +1,26 @@
 {
   "schema_version": 1,
-  "name": "Fictional: a goal can't make its date",
+  "name": "Fictional: rent is due before payday",
   "as_of": "2027-01-01",
   "cash": {
     "balance": {
-      "cents": 200000,
-      "evidence": "confirmed"
+      "cents": 70000,
+      "evidence": "confirmed",
+      "observed_on": "2027-01-01"
     },
-    "protected_cushion_cents": 50000
+    "protected_cushion_cents": 20000
   },
   "income": [
     {
       "id": "paycheck",
       "name": "Paycheck",
       "amount": {
-        "cents": 250000,
+        "cents": 320000,
         "evidence": "confirmed"
       },
       "schedule": {
         "cadence": "monthly",
-        "next_date": "2027-01-05"
+        "next_date": "2027-01-15"
       }
     }
   ],
@@ -29,40 +30,26 @@
       "name": "Rent",
       "purpose": "required",
       "amount": {
-        "cents": 180000,
+        "cents": 130000,
         "evidence": "confirmed"
       },
       "schedule": {
         "cadence": "monthly",
-        "next_date": "2027-02-01"
+        "next_date": "2027-01-03"
       }
     },
     {
-      "id": "groceries-and-utilities",
-      "name": "Groceries and utilities",
+      "id": "utilities",
+      "name": "Utilities",
       "purpose": "required",
       "amount": {
-        "cents": 40000,
+        "cents": 15000,
         "evidence": "confirmed"
       },
       "schedule": {
         "cadence": "monthly",
-        "next_date": "2027-01-10"
+        "next_date": "2027-01-20"
       }
-    }
-  ],
-  "goals": [
-    {
-      "id": "laptop",
-      "name": "Laptop",
-      "purpose": "future",
-      "priority": 1,
-      "target_cents": 150000,
-      "balance": {
-        "cents": 0,
-        "evidence": "confirmed"
-      },
-      "target_date": "2027-04-01"
     }
   ]
 }

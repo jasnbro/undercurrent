@@ -1,4 +1,4 @@
-# Money Moves
+# Tally
 
 A living money plan that removes repeated financial decisions. **Not an app
 yet:** this folder has the plan contract and a stub engine (#35).
@@ -16,7 +16,7 @@ yet:** this folder has the plan contract and a stub engine (#35).
   until #20 replaces it
 
 ```
-cd money_moves
+cd tally
 uv sync
 uv run pytest
 uv run python -m budget.export_schemas   # after changing a model

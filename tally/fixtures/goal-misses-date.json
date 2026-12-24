@@ -1,11 +1,12 @@
 {
   "schema_version": 1,
-  "name": "Fictional: one bill's amount is unknown",
+  "name": "Fictional: a goal can't make its date",
   "as_of": "2027-01-01",
   "cash": {
     "balance": {
-      "cents": 250000,
-      "evidence": "confirmed"
+      "cents": 200000,
+      "evidence": "confirmed",
+      "observed_on": "2027-01-01"
     },
     "protected_cushion_cents": 50000
   },
@@ -14,7 +15,7 @@
       "id": "paycheck",
       "name": "Paycheck",
       "amount": {
-        "cents": 300000,
+        "cents": 250000,
         "evidence": "confirmed"
       },
       "schedule": {
@@ -29,7 +30,7 @@
       "name": "Rent",
       "purpose": "required",
       "amount": {
-        "cents": 150000,
+        "cents": 180000,
         "evidence": "confirmed"
       },
       "schedule": {
@@ -38,17 +39,32 @@
       }
     },
     {
-      "id": "water",
-      "name": "Water",
+      "id": "groceries-and-utilities",
+      "name": "Groceries and utilities",
       "purpose": "required",
       "amount": {
-        "cents": null,
-        "evidence": "unknown"
+        "cents": 40000,
+        "evidence": "confirmed"
       },
       "schedule": {
-        "cadence": "quarterly",
-        "next_date": "2027-02-15"
+        "cadence": "monthly",
+        "next_date": "2027-01-10"
       }
+    }
+  ],
+  "goals": [
+    {
+      "id": "laptop",
+      "name": "Laptop",
+      "purpose": "future",
+      "priority": 1,
+      "target_cents": 150000,
+      "balance": {
+        "cents": 0,
+        "evidence": "confirmed",
+        "observed_on": "2027-01-01"
+      },
+      "target_date": "2027-04-01"
     }
   ]
 }

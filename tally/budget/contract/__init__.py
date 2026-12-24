@@ -1,4 +1,4 @@
-"""The contract every part of Money Moves shares. Why it looks like this:
+"""The contract every part of Tally shares. Why it looks like this:
 docs/contract.md."""
 
 from .actuals import ActualEntry, BalanceCorrection, RecordedEntry, Reversal, Spend, Withdrawal
@@ -28,7 +28,15 @@ from .proposal import (
 )
 from .reasons import Reason
 from .revision import Revision
-from .types import RELIABLE_PAYDAYS_PER_MONTH, SCHEMA_VERSION, Amount, ExpenseSchedule, IncomeSchedule
+from .types import (
+    RELIABLE_PAYDAYS_PER_MONTH,
+    SCHEMA_VERSION,
+    Amount,
+    Balance,
+    DatedAmount,
+    ExpenseSchedule,
+    IncomeSchedule,
+)
 
 __all__ = [
     "RELIABLE_PAYDAYS_PER_MONTH",
@@ -38,9 +46,11 @@ __all__ = [
     "Approval",
     "ApprovalRequest",
     "ApprovalResult",
+    "Balance",
     "BalanceCorrection",
     "Cash",
     "Commitment",
+    "DatedAmount",
     "ExpenseSchedule",
     "ExtraIncomePolicy",
     "ExtraPayday",
