@@ -257,3 +257,39 @@ def test_dismiss_and_command_line_recovery_clear_the_request(client, identity, a
     ask(client, "friend@example.com")
     assert cli(app, "recover", "friend@example.com").exit_code == 0
     assert identity.store.open_recovery_requests() == []
+
+
+# --- emails stay private ------------------------------------------------------------------
+
+def test_link_pages_mask_the_email(client, identity):
+    create_user(identity, "sam.lee@example.com", display_name="Sam")
+    for kind, path in (("invite", "invite"), ("recovery", "recover")):
+        for email in ("sam.lee@example.com", "new.person@example.com"):
+            token = identity.store.create_link(kind, email, ["gym_log"] if kind == "invite" else [])
+            html = client.get(f"/auth/{path}/{token}").get_data(as_text=True)
+            assert email not in html and email.split("@")[0] not in html
+            assert f"{email[0]}•••@example.com" in html
+
+
+@pytest.mark.parametrize("typed, label", [
+    ("Sam", "Sam"), (None, "Undercurrent account"), ("  ", "Undercurrent account"),
+    ("Sam.Lee", "Undercurrent account"), ("sam.lee@example.com", "Undercurrent account"),
+])
+def test_passkeys_are_saved_without_the_email(client, identity, typed, label):
+    token = identity.store.create_link("invite", "sam.lee@example.com", ["gym_log"])
+    begin = post(client, "/auth/api/register/begin", {"token": token, "display_name": typed})
+    assert "sam.lee" not in begin.get_data(as_text=True).lower()
+    assert begin.json["options"]["user"]["name"] == begin.json["options"]["user"]["displayName"] == label
+
+
+def test_existing_accounts_also_get_passkeys_without_the_email(client, identity):
+    register(client, identity.store.create_link("invite", "sam.lee@example.com", ["gym_log"]))  # skipped the name box
+    token = identity.store.create_link("recovery", "sam.lee@example.com")
+    for body in ({}, {"token": token}):  # adding one while signed in, and recovering
+        assert "sam.lee" not in post(client, "/auth/api/register/begin", body).get_data(as_text=True)
+
+
+def test_a_one_letter_email_is_fully_masked():
+    from undercurrent_identity.people import mask_email
+
+    assert mask_email("a@example.com") == "•••@example.com"

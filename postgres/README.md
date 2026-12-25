@@ -111,13 +111,14 @@ Backups
 Every night, each database is dumped, gzip-compressed, **encrypted**, and
 written to the external backup SSD. Backups older than 14 days are
 deleted. A restore into a scratch database runs right afterwards to prove
-the backup works. Every deploy also takes its own unencrypted backup before
-running migrations (`deploy/deploy.sh`, kept in `~/backups/postgres`).
+the backup works. Every deploy also takes its own backup before running
+migrations, encrypted with the same key (`deploy/deploy.sh`, kept in
+`~/backups/postgres`).
 
 | Script (`postgres/scripts/`) | What it does |
 |---|---|
 | `nightly_backup.sh db ...` | The scheduled job. Refuses to run unless encryption and the SSD mount guard are both configured |
-| `backup.sh [db ...]` | Does the dump. Encryption and the mount guard are optional, so the deploy can use it too |
+| `backup.sh [db ...]` | Does the dump. Encryption and the mount guard are optional, for ad-hoc use |
 | `restore_test.sh db` | Restores the newest backup into `<db>_restore_test`, compares every table's row count with the live database, then drops the scratch copy. The live database is only read |
 | `restore.sh file db` | Restores a backup (`.sql.gz` or `.sql.gz.age`) into an existing, empty database |
 
@@ -205,6 +206,7 @@ swap names). Never restore over the live database.
 docker exec -it postgres psql -U <POSTGRES_USER> -c "CREATE DATABASE mindless_meals_restored;"
 doppler run -p atlas-backups -c prd -- ./restore.sh /mnt/backup-ssd/postgres/mindless_meals_<timestamp>.sql.gz.age mindless_meals_restored
 ```
+Pre-deploy backups restore the same way, from `~/backups/postgres/`.
 Without Doppler (e.g. ATLAS rebuilt from scratch), use the offline key:
 `BACKUP_AGE_IDENTITY_FILE=/media/usb/atlas-backup.key ./restore.sh ...`.
 The full disaster-recovery runbook is in `docs/recovery.md`.

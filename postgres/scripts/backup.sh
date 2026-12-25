@@ -10,7 +10,7 @@
 #
 # For the nightly job use nightly_backup.sh, which turns on encryption and
 # the SSD mount guard and refuses to run without them. This script keeps
-# both optional so deploy/deploy.sh's pre-migration backup works unchanged.
+# both optional for ad-hoc use. deploy/deploy.sh always encrypts.
 #
 # Configuration (environment variables, all optional):
 #   POSTGRES_CONTAINER   Container name/ID to exec into (default: postgres)
@@ -33,6 +33,8 @@
 #
 # Exit status is non-zero if any database fails; the others still run.
 set -euo pipefail
+# Dumps hold people's names, emails and app data: readable only by this user.
+umask 077
 
 CONTAINER="${POSTGRES_CONTAINER:-postgres}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

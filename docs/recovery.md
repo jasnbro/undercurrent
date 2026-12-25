@@ -14,7 +14,7 @@ doesn't.
 | Backup settings and the decryption key | Doppler project `atlas-backups` (`prd`) | No |
 | Offline copy of the decryption key | USB stick or printed copy, kept away from ATLAS | No |
 | Nightly backups | `/mnt/backup-ssd/postgres/*.sql.gz.age` (14 days) | No |
-| Pre-deploy backups | `~/backups/postgres/*.sql.gz` | No |
+| Pre-deploy backups | `~/backups/postgres/*.sql.gz.age` (same key) | No |
 
 Settings kept in Doppler survive losing ATLAS. Any `.env` file still on
 ATLAS isn't backed up anywhere: move it to Doppler (`deploy/README.md` →

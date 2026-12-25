@@ -8,7 +8,7 @@
 # see deploy/README.md). Steps:
 #   1. Build mindless_meals:<sha> from this checkout.
 #   2. If on Postgres: refuse unless the database is under Alembic (or is
-#      completely empty, for an app's first deploy), back it up, then apply
+#      completely empty, for an app's first deploy), back it up (encrypted), then apply
 #      any pending migrations with the NEW image.
 #   3. Switch the container to the new image and wait for its health check.
 #   4. If it isn't healthy, switch back to the previous image and fail.
@@ -46,6 +46,17 @@ if [[ -d "$REPO_DIR/$APP/app/undercurrent_identity" ]] \
    && [[ "$(setting DATABASE_URL)" == postgresql* ]] \
    && [[ "$(setting IDENTITY_DATABASE_URL)" != postgresql* ]]; then
   die "$APP uses Undercurrent sign-in: set IDENTITY_DATABASE_URL (and IDENTITY_RP_ID, IDENTITY_COOKIE_DOMAIN, IDENTITY_PUBLIC_URL) in its settings (Doppler or .env) first. See shared/undercurrent-identity/README.md. Nothing was changed."
+fi
+
+# Backups hold people's names, emails and app data, so they're always encrypted.
+# Checked here so a missing key stops the deploy before anything changes.
+if [[ "$(setting DATABASE_URL)" == postgresql* ]]; then
+  recipient="$(backup_recipient)"
+  [[ "$recipient" == age1* ]] \
+    || die "no key to encrypt the pre-deploy backup. Set BACKUP_AGE_RECIPIENT (the age1... public key) in Doppler project 'atlas-backups' (prd) or in $APP's settings. See deploy/README.md, Encrypted backups. Nothing was changed."
+  command -v age >/dev/null 2>&1 \
+    || die "'age' isn't installed, so the pre-deploy backup can't be encrypted (sudo apt install age). Nothing was changed."
+  mkdir -p "$BACKUP_DIR" && chmod 700 "$BACKUP_DIR"
 fi
 
 # --- 1. Build ------------------------------------------------------------
@@ -92,7 +103,7 @@ $tables_out"
   db_user="$(sed -E 's#^[^:]+://([^:@/]+).*#\1#' <<<"$db_url")"
   db_name="$(sed -E 's#^.*/([^/?]+)(\?.*)?$#\1#' <<<"$db_url")"
   log "Backing up database '$db_name'"
-  DB_ROLE="$db_user" BACKUP_DIR="$BACKUP_DIR" "$REPO_DIR/postgres/scripts/backup.sh" "$db_name"
+  DB_ROLE="$db_user" BACKUP_DIR="$BACKUP_DIR" BACKUP_AGE_RECIPIENT="$recipient" "$REPO_DIR/postgres/scripts/backup.sh" "$db_name"
 
   if [[ "$current_rev" != "$head_rev" ]]; then
     log "Migrating $current_rev -> $head_rev"
@@ -109,7 +120,7 @@ $tables_out"
     id_user="$(sed -E 's#^[^:]+://([^:@/]+).*#\1#' <<<"$id_url")"
     id_name="$(sed -E 's#^.*/([^/?]+)(\?.*)?$#\1#' <<<"$id_url")"
     log "Backing up identity database '$id_name'"
-    DB_ROLE="$id_user" BACKUP_DIR="$BACKUP_DIR" "$REPO_DIR/postgres/scripts/backup.sh" "$id_name"
+    DB_ROLE="$id_user" BACKUP_DIR="$BACKUP_DIR" BACKUP_AGE_RECIPIENT="$recipient" "$REPO_DIR/postgres/scripts/backup.sh" "$id_name"
     log "Migrating the identity database"
     docker compose -p "$APP" --project-directory "$SERVICE_DIR" \
         -f "$REPO_DIR/$APP/compose.yml" -f "$candidate" \

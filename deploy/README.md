@@ -90,7 +90,7 @@ Manual commands in `~/services/mindless_meals` (`docker compose logs`,
 - **Bad version is live (passed health check but is wrong):** roll back
   from Actions, as above. Takes seconds.
 - **A migration broke data:** rollback restores *code only*, never the
-  database. Every deploy backs up first, to `~/backups/postgres/`. Restore
+  database. Every deploy backs up first, encrypted, to `~/backups/postgres/`. Restore
   into a fresh database and check it before switching:
   `postgres/scripts/restore.sh` (see `mindless_meals/docs/database.md` →
   *Restoring a backup*). Roll the code back to match.
@@ -143,6 +143,19 @@ An app's settings (`DATABASE_URL`, the `IDENTITY_*` lines) come from one of:
 `compose.yml` lists every setting an app reads. A deploy stops early if
 `DATABASE_URL` is missing from both places, instead of quietly starting on
 SQLite.
+
+### Encrypted backups
+
+Pre-deploy backups hold people's names, emails and app data, so a deploy
+won't run without a key to encrypt them. It looks for the **public** key,
+`BACKUP_AGE_RECIPIENT`, in this order:
+
+1. the app's own settings
+2. Doppler project `atlas-backups` (`prd`), the key the nightly backups use
+
+If the nightly backups are set up, there's nothing more to do. If not, do
+steps 1 to 3 of `postgres/README.md` → *One-time setup on ATLAS*. Restoring
+needs the private key; see *Restoring for real* there.
 
 ### Moving an app to Doppler (once per app, ~5 minutes)
 
