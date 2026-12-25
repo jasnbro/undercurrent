@@ -15,7 +15,8 @@ Usage in an app:
 
 Sign-up is invite-only and every app needs an explicit grant
 (owner-approved on #50, 2026-11-13). The owner creates single-use invite
-and recovery links on ATLAS with `flask identity invite|recover`.
+and recovery links on ATLAS with `flask identity invite|recover`, or as an
+admin on the People page (/auth/people).
 
 Settings (environment variables):
   IDENTITY_DATABASE_URL   the shared `undercurrent_identity` database.

@@ -97,11 +97,63 @@
       .catch(function (err) { status(btn, friendly(err), "error"); btn.disabled = false; });
   }
 
+  // Admin actions (People page). The server ties the passkey check to this one action.
+  function admin(btn, action, label) {
+    btn.disabled = true; notice("Confirm with your passkey: " + label);
+    post("/auth/api/people/begin", action).then(function (begin) {
+      var o = begin.options;
+      o.challenge = b64urlToBuf(o.challenge);
+      (o.allowCredentials || []).forEach(function (c) { c.id = b64urlToBuf(c.id); });
+      return navigator.credentials.get({ publicKey: o }).then(function (cred) {
+        return post("/auth/api/people/finish", { challenge_id: begin.challenge_id, credential: credentialJSON(cred) });
+      });
+    }).then(function (done) {
+      // A link is shown once, so stay on the page until it has been copied.
+      if (!done.url) { window.location.reload(); return; }
+      btn.disabled = false;
+      notice(done.message, "", done.url);
+    }).catch(function (err) { notice(friendly(err), "error"); btn.disabled = false; });
+  }
+
+  function notice(text, kind, url) {
+    var box = document.getElementById("uc-notice"), link = document.getElementById("uc-link");
+    box.hidden = false;
+    box.querySelector(".uc-auth__status").textContent = text;
+    box.querySelector(".uc-auth__status").dataset.kind = kind || "";
+    link.hidden = !url;
+    link.querySelector("input").value = url || "";
+    link.querySelector("[data-uc-share]").hidden = !navigator.share;
+    box.scrollIntoView({ block: "nearest" });
+  }
+
+  document.addEventListener("submit", function (e) {
+    var form = e.target.closest("[data-uc-invite]");
+    if (!form) return;
+    e.preventDefault();
+    if (!window.PublicKeyCredential) { notice("This browser doesn't support passkeys.", "error"); return; }
+    var apps = Array.prototype.map.call(form.querySelectorAll("[name=apps]:checked"), function (i) { return i.value; });
+    admin(form.querySelector("[type=submit]"), { action: "invite", email: form.email.value, apps: apps }, "invite " + form.email.value);
+  });
+
   document.addEventListener("click", function (e) {
-    var el = e.target.closest("[data-uc-sign-in], [data-uc-register], [data-uc-delete-passkey]");
+    var input = document.querySelector("#uc-link input");
+    if (e.target.closest("[data-uc-share]")) {
+      navigator.share({ url: input.value }).catch(function () {});
+    } else if (e.target.closest("[data-uc-copy]")) {
+      var btn = e.target.closest("[data-uc-copy]");
+      input.select();
+      navigator.clipboard.writeText(input.value).then(function () { btn.textContent = "Copied"; })
+        .catch(function () { btn.textContent = "Press and hold the link to copy"; });
+    }
+  });
+
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-uc-sign-in], [data-uc-register], [data-uc-delete-passkey], [data-uc-admin]");
     if (!el) return;
     if (!window.PublicKeyCredential) { status(el, "This browser doesn't support passkeys.", "error"); return; }
-    if (el.hasAttribute("data-uc-sign-in")) signIn(el);
+    if (el.hasAttribute("data-uc-admin")) {
+      admin(el, { action: el.dataset.ucAdmin, user_id: el.dataset.user, app: el.dataset.app }, el.dataset.label);
+    } else if (el.hasAttribute("data-uc-sign-in")) signIn(el);
     else if (el.hasAttribute("data-uc-register")) register(el);
     else if (window.confirm("Remove this passkey? You won't be able to sign in with it again.")) {
       post("/auth/api/passkeys/delete", { credential_id: el.dataset.ucDeletePasskey })

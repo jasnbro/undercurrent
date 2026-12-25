@@ -1,5 +1,5 @@
 """Routes under /auth: sign-in, invite and recovery links, account page,
-and the JSON endpoints the passkey ceremonies call.
+the admins' People page, and the JSON endpoints the passkey ceremonies call.
 
 Every POST must come from an allowed origin (this domain or a subdomain):
 the session cookie is SameSite=Lax, and this Origin check covers the
@@ -7,9 +7,10 @@ cross-subdomain case Lax doesn't."""
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 from urllib.parse import urlparse
 
-from flask import Blueprint, abort, jsonify, redirect, render_template, request
+from flask import Blueprint, abort, jsonify, make_response, redirect, render_template, request
 from webauthn import (
     generate_authentication_options,
     generate_registration_options,
@@ -26,7 +27,13 @@ from webauthn.helpers.structs import (
     UserVerificationRequirement,
 )
 
+from . import people
+from .store import normalize_email, now
 from .tokens import hash_token
+
+# A signed-in browser alone must not be enough to act as an admin. So an admin
+# can add a passkey only this soon after signing in with an existing one.
+ADMIN_ADD_PASSKEY_WINDOW = timedelta(minutes=10)
 
 
 def _safe_next(value: str | None) -> str:
@@ -73,6 +80,13 @@ def make_blueprint(identity) -> Blueprint:
         identity.set_session_cookie(response, token)
         return response
 
+    def admin_or_none():
+        user = identity.current_user()
+        return user if user and user.is_admin else None
+
+    def base_url():
+        return identity.public_url or request.host_url.rstrip("/")
+
     def origin_or_400():
         origin = request.headers.get("Origin")
         if not identity.allowed_origin(origin):
@@ -99,7 +113,37 @@ def make_blueprint(identity) -> Blueprint:
         user = identity.current_user()
         if user is None:
             return redirect(identity.sign_in_url("/auth/account"))
-        return page("account.html", user=user, passkeys=store.passkeys_for(user.id))
+        return page("account.html", user=user, passkeys=store.passkeys_for(user.id),
+                    waiting=len(store.open_recovery_requests()) if user.is_admin else 0)
+
+    @bp.route("/recover", methods=["GET", "POST"])
+    def request_recovery_page():
+        """Anyone can ask. The answer never reveals whether an account exists."""
+        if request.method == "GET":
+            return page("request_recovery.html")
+        try:
+            email = normalize_email(request.form.get("email", ""))
+        except ValueError:
+            return page("request_recovery.html", error="Enter the email address you were invited with."), 400
+        store.request_recovery(email)
+        return page("request_recovery.html", done=True)
+
+    @bp.get("/people")
+    def people_page():
+        user = identity.current_user()
+        if user is None:
+            return redirect(identity.sign_in_url("/auth/people"))
+        if not user.is_admin:
+            abort(404)
+        response = make_response(page(
+            "people.html",
+            user=user,
+            people=[(u, len(store.passkeys_for(u.id))) for u in store.list_users()],
+            requests=store.open_recovery_requests(),
+            apps=people.GRANTABLE_APPS,
+        ))
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @bp.post("/sign-out")
     def sign_out():
@@ -149,6 +193,63 @@ def make_blueprint(identity) -> Blueprint:
         store.touch_passkey(passkey.credential_id, verified.new_sign_count)
         return signed_in_response(user.id, body.get("next"))
 
+    # --- admin actions: every one is confirmed with a passkey ----------------
+    @bp.post("/api/people/begin")
+    def people_begin():
+        """Checks the action and stores it with the challenge, so the passkey
+        confirms exactly this action and nothing else."""
+        admin = admin_or_none()
+        if admin is None:
+            abort(404)
+        try:
+            action = people.check(identity, admin, request.get_json(silent=True) or {})
+        except ValueError as exc:
+            return json_error(str(exc))
+        options = generate_authentication_options(
+            rp_id=identity.rp_id,
+            allow_credentials=[
+                PublicKeyCredentialDescriptor(id=_b64d(p.credential_id)) for p in store.passkeys_for(admin.id)
+            ],
+            user_verification=UserVerificationRequirement.REQUIRED,
+        )
+        cid = store.save_challenge("admin", options.challenge, user_id=admin.id, action=json.dumps(action))
+        return jsonify({"challenge_id": cid, "options": json.loads(options_to_json(options))})
+
+    @bp.post("/api/people/finish")
+    def people_finish():
+        origin = origin_or_400()
+        admin = admin_or_none()
+        if admin is None:
+            abort(404)
+        body = request.get_json(silent=True) or {}
+        row = store.pop_challenge(str(body.get("challenge_id", "")), "admin")
+        credential = body.get("credential")
+        if row is None or row.user_id != admin.id or not isinstance(credential, dict):
+            return json_error("That took too long. Try again.")
+        passkey = store.get_passkey(str(credential.get("id", "")))
+        if passkey is None or passkey.user_id != admin.id:
+            return json_error("Use a passkey for your own account.", 401)
+        try:
+            verified = verify_authentication_response(
+                credential=credential,
+                expected_challenge=row.challenge,
+                expected_rp_id=identity.rp_id,
+                expected_origin=origin,
+                credential_public_key=passkey.public_key,
+                credential_current_sign_count=passkey.sign_count,
+                require_user_verification=True,
+            )
+        except InvalidAuthenticationResponse:
+            return json_error("That passkey couldn't be verified.", 401)
+        store.touch_passkey(passkey.credential_id, verified.new_sign_count)
+        try:
+            result = people.perform(identity, admin, json.loads(row.action), base_url())
+        except ValueError as exc:
+            return json_error(str(exc))
+        response = jsonify(result)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
     # --- registration (invite link, recovery link, or add a passkey) --------
     @bp.post("/api/register/begin")
     def register_begin():
@@ -169,6 +270,12 @@ def make_blueprint(identity) -> Blueprint:
             user = identity.current_user()
             if user is None:
                 return json_error("Sign in first.", 401)
+            if user.is_admin:
+                since = store.signed_in_since(request.cookies.get("uc_session", ""))
+                if since is None or now() - since > ADMIN_ADD_PASSKEY_WINDOW:
+                    return json_error(
+                        "Admin accounts can add a passkey only within 10 minutes of signing in. "
+                        "Sign out, sign back in, then add it.", 403)
             user_id, email, name = user.id, user.email, user.display_name
         # WebAuthn needs a stable user handle; new users get theirs now and
         # keep it (it's stored with the challenge and becomes users.id).

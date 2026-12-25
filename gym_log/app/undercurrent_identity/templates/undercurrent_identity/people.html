@@ -1,0 +1,70 @@
+{% extends "undercurrent_identity/base.html" %}
+{% block title %}People · Undercurrent{% endblock %}
+{% macro act(name, person, text, label, app=None) -%}
+<button type="button" class="uc-btn" data-uc-admin="{{ name }}" data-user="{{ person.id }}"{% if app %} data-app="{{ app }}"{% endif %} data-label="{{ label }}" aria-label="{{ label[0] | upper }}{{ label[1:] }}">{{ text }}</button>
+{%- endmacro %}
+{% block content %}
+<h1>People</h1>
+<div id="uc-notice" class="uc-notice" hidden>
+  <p class="uc-auth__status" role="status" aria-live="polite"></p>
+  <div id="uc-link" hidden>
+    <label class="uc-field">Shown only once
+      <input type="text" readonly>
+    </label>
+    <div class="uc-row">
+      <button type="button" class="uc-btn uc-btn--primary" data-uc-share>Share</button>
+      <button type="button" class="uc-btn" data-uc-copy>Copy</button>
+      <a class="uc-btn" href="/auth/people">Done</a>
+    </div>
+  </div>
+</div>
+<p class="uc-muted">You manage accounts and access here, not what people log in their apps. Every change asks for your passkey.</p>
+{% if requests %}
+<h2>Waiting for a recovery link</h2>
+<p class="uc-muted">Anyone who knows an email can send a request. Check with the person first, then send the link to a number or address you already have for them.</p>
+<ul class="uc-list">
+  {% for person, at in requests %}
+  <li>
+    <span><strong>{{ person.display_name }}</strong><br><span class="uc-muted">{{ person.email }} · asked {{ at.strftime("%b %-d") }}</span></span>
+    <span class="uc-row">{{ act("recover", person, "Create link", "create a recovery link for " ~ person.display_name) }}{{ act("dismiss", person, "Dismiss", "dismiss the request from " ~ person.display_name) }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+<h2>Invite someone</h2>
+<form data-uc-invite>
+  <label class="uc-field">Their email
+    <input type="email" name="email" autocomplete="off" maxlength="320" required>
+  </label>
+  {% for a in apps %}
+  <label class="uc-check"><input type="checkbox" name="apps" value="{{ a }}"{% if a == app_name %} checked{% endif %}> {{ app_label(a) }}</label>
+  {% endfor %}
+  <button type="submit" class="uc-btn uc-btn--primary uc-btn--wide">Create invite link</button>
+</form>
+<h2>Accounts</h2>
+{% for person, passkey_count in people %}
+<details class="uc-person">
+  <summary><strong>{{ person.display_name }}</strong>{% if person.is_admin %} <span class="uc-tag">Admin</span>{% endif %}{% if person.disabled %} <span class="uc-tag">Disabled</span>{% endif %}{% if person.id == user.id %} <span class="uc-tag">You</span>{% endif %}
+    <span class="uc-muted">{{ person.email }}</span></summary>
+  <div class="uc-person__body">
+    {% if person.disabled %}
+    {{ act("enable", person, "Enable account", "enable " ~ person.display_name) }}
+    {% else %}
+    <ul class="uc-list">
+      {% for a in (apps | list + person.apps | list) | unique | sort %}
+      <li><span>{{ app_label(a) }}</span>
+        {% if a in person.apps %}{{ act("revoke", person, "Remove", "remove " ~ app_label(a) ~ " from " ~ person.display_name, a) }}{% else %}{{ act("grant", person, "Add", "add " ~ app_label(a) ~ " for " ~ person.display_name, a) }}{% endif %}</li>
+      {% endfor %}
+      <li><span>Passkeys</span><span class="uc-muted">{{ passkey_count }}</span></li>
+    </ul>
+    <div class="uc-row">
+      {{ act("recover", person, "Recovery link", "create a recovery link for " ~ person.display_name) }}
+      {{ act("sign_out", person, "Sign out everywhere", "sign " ~ person.display_name ~ " out everywhere") }}
+      {% if person.id != user.id %}{{ act("disable", person, "Disable account", "disable " ~ person.display_name) }}{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</details>
+{% endfor %}
+<p><a href="/auth/account">Back to your account</a></p>
+{% endblock %}

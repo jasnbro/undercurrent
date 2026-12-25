@@ -9,7 +9,7 @@
   <p>Use the passkey you set up for your Undercurrent account. One passkey works for every Undercurrent app.</p>
   <button type="button" class="uc-btn uc-btn--primary uc-btn--wide" data-uc-sign-in data-next="{{ next }}">Sign in with a passkey</button>
   <p class="uc-auth__status" role="status" aria-live="polite"></p>
-  <p class="uc-muted">Accounts are invite-only. Lost your passkey? Ask the owner for a recovery link.</p>
+  <p class="uc-muted">Accounts are invite-only. <a href="/auth/recover">Lost your passkey?</a></p>
   <p><a href="{{ next }}">Back without signing in</a></p>
 {% endif %}
 {% endblock %}

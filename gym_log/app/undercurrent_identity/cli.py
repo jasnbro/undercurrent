@@ -13,20 +13,16 @@ from flask import current_app
 from flask.cli import with_appcontext
 
 from . import migrate as migrations
-from .store import normalize_email
-
-INVITE_DAYS = 7
-RECOVERY_DAYS = 1
+from .people import INVITE_DAYS, send_invite, send_recovery
+from .store import LastAdminError, normalize_email
 
 
 def _identity():
     return current_app.extensions["undercurrent_identity"]
 
 
-def _link(path: str) -> str:
-    identity = _identity()
-    base = identity.public_url or "http://localhost:5000"
-    return f"{base}{path}"
+def _base_url() -> str:
+    return _identity().public_url or "http://localhost:5000"
 
 
 def _user_or_exit(email):
@@ -65,16 +61,9 @@ def invite_cmd(email, apps):
     identity = _identity()
     email = normalize_email(email)
     app_list = [a.strip() for a in apps.split(",") if a.strip()]
-    token = identity.store.create_link("invite", email, app_list, days=INVITE_DAYS)
-    url = _link(f"/auth/invite/{token}")
     existing = identity.store.get_user_by_email(email)
     note = " (existing account: adds access and a passkey)" if existing else ""
-    sent = identity.sender.send(
-        email,
-        "You're invited to Undercurrent",
-        f"Set up your passkey to start using {', '.join(app_list)}:\n\n{url}\n\n"
-        f"This link works once and expires in {INVITE_DAYS} days.",
-    )
+    url, sent = send_invite(identity, email, app_list, _base_url())
     click.echo(f"Invite for {email} -> {', '.join(app_list)}{note}")
     click.echo("Sent by email." if sent else "Not emailed (no email service yet). Send this link yourself:")
     click.echo(f"  {url}")
@@ -88,13 +77,7 @@ def recover_cmd(email):
     """Create a single-use link to add a new passkey (expires in 24 hours)."""
     identity = _identity()
     user = _user_or_exit(email)
-    token = identity.store.create_link("recovery", user.email, days=RECOVERY_DAYS)
-    url = _link(f"/auth/recover/{token}")
-    sent = identity.sender.send(
-        user.email,
-        "Recover your Undercurrent account",
-        f"Use this link to add a new passkey:\n\n{url}\n\nIt works once and expires in 24 hours.",
-    )
+    url, sent = send_recovery(identity, user, _base_url())
     click.echo(f"Recovery link for {user.email}")
     click.echo("Sent by email." if sent else "Not emailed (no email service yet). Send this link yourself:")
     click.echo(f"  {url}")
@@ -107,7 +90,7 @@ def users_cmd():
     """List accounts and the apps each can use."""
     store = _identity().store
     for u in store.list_users():
-        state = " (disabled)" if u.disabled else ""
+        state = (" (admin)" if u.is_admin else "") + (" (disabled)" if u.disabled else "")
         n = len(store.passkeys_for(u.id))
         click.echo(f"{u.email}  {u.display_name!r}  apps={','.join(sorted(u.apps)) or '-'}  passkeys={n}  id={u.id}{state}")
 
@@ -140,7 +123,10 @@ def revoke_cmd(email, app):
 def disable_cmd(email):
     """Block an account everywhere and sign it out."""
     user = _user_or_exit(email)
-    _identity().store.set_disabled(user.id, True)
+    try:
+        _identity().store.set_disabled(user.id, True)
+    except LastAdminError as exc:
+        raise click.ClickException(str(exc)) from None
     click.echo(f"{user.email} is disabled and signed out everywhere.")
 
 
@@ -162,3 +148,39 @@ def sign_out_cmd(email):
     user = _user_or_exit(email)
     n = _identity().store.end_all_sessions(user.id)
     click.echo(f"Ended {n} session(s) for {user.email}.")
+
+
+@identity_cli.command("requests")
+@with_appcontext
+def requests_cmd():
+    """List people waiting for a recovery link."""
+    waiting = _identity().store.open_recovery_requests()
+    for user, at in waiting:
+        click.echo(f"{user.email}  asked {at:%Y-%m-%d %H:%M} UTC")
+    if not waiting:
+        click.echo("No recovery requests.")
+
+
+@identity_cli.command("make-admin")
+@click.argument("email")
+@with_appcontext
+def make_admin_cmd(email):
+    """Let an account manage people at /auth/people. Only possible here."""
+    user = _user_or_exit(email)
+    if user.disabled:
+        raise click.ClickException(f"{user.email} is disabled. Enable it first.")
+    _identity().store.set_admin(user.id, True)
+    click.echo(f"{user.email} is now an admin. People page: {_base_url()}/auth/people")
+
+
+@identity_cli.command("remove-admin")
+@click.argument("email")
+@with_appcontext
+def remove_admin_cmd(email):
+    """Stop an account being an admin. It keeps its apps and data."""
+    user = _user_or_exit(email)
+    try:
+        _identity().store.set_admin(user.id, False)
+    except LastAdminError as exc:
+        raise click.ClickException(str(exc)) from None
+    click.echo(f"{user.email} is no longer an admin.")

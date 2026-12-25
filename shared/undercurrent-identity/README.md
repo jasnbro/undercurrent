@@ -2,15 +2,15 @@
 
 One account and one passkey for every Undercurrent app (#50). Sign up is
 **invite-only**, and each app needs its own **grant**. There's no email
-service yet: invites and recovery are single-use links you create on ATLAS
-and send yourself. Email (Resend) is #80.
+service yet: invites and recovery are single-use links you create, on the
+People page or on ATLAS, and send yourself. Email (Resend) is #80.
 
 | | |
 |---|---|
 | Sign in | Passkeys only (Face ID, Touch ID, PIN, security key). One passkey works on every `*.undercurrentlabs.dev` app |
 | Session | Cookie `uc_session` on `.undercurrentlabs.dev`: Secure, HttpOnly, SameSite=Lax, 90 days. Only its SHA-256 hash is stored |
 | Data | Its own database, `undercurrent_identity`, separate from every app's. Apps refer to people only by `users.id` |
-| Pages | `/auth/sign-in`, `/auth/invite/<token>`, `/auth/recover/<token>`, `/auth/account` on every app that uses it |
+| Pages | `/auth/sign-in`, `/auth/invite/<token>`, `/auth/recover` (ask for a link), `/auth/recover/<token>`, `/auth/account`, `/auth/people` (admins) on every app that uses it |
 
 ## How apps use it
 
@@ -68,6 +68,32 @@ plus `SoftPasskey`, a software passkey that makes real signatures.
    ```
    Open the printed link on your iPad and create a passkey. To add your
    phone, open `/auth/account` there after signing in, or use a recovery link.
+6. **Make yourself an admin** (after step 5):
+   `docker compose exec gym_log flask --app app identity make-admin you@example.com`
+
+## Admins and the People page
+
+Admins get `/auth/people` on every app that uses sign-in, linked from
+`/auth/account`. There they can invite people, change which apps they can
+use, create recovery links, sign them out, and disable or enable accounts.
+
+- **Only ATLAS can make or remove an admin** (`make-admin`, `remove-admin`).
+  No web page can.
+- **Every change asks for the admin's passkey**, and that check covers only
+  the change shown. A signed-in browser alone can't change anything there.
+- **Adding a passkey to an admin account** works only within 10 minutes of
+  signing in. Otherwise a stolen session could add its own passkey.
+- **The last active admin can't be removed or disabled.**
+- **Being an admin doesn't show anyone's app data.** But whoever holds a
+  recovery link can sign in as that person, so an admin could misuse one.
+  The new passkey would show on that person's account page.
+- A new app has to be added to `GRANTABLE_APPS` in `people.py`.
+
+**Lost passkeys:** the sign-in page links to `/auth/recover`, where anyone
+can ask for a recovery link. The request waits on the People page; it never
+creates a link by itself, and the answer is the same whether or not the
+email has an account. Check with the person before sending a link. If the
+only admin loses her passkey, use `recover` on ATLAS.
 
 ## Day to day (any app's container; they share the database)
 
@@ -80,6 +106,8 @@ plus `SoftPasskey`, a software passkey that makes real signatures.
 | Lost phone: end every session | `sign-out friend@example.com` |
 | Block an account | `disable friend@example.com` (and `enable`) |
 | See accounts | `users` |
+| See who asked for a recovery link | `requests` |
+| Make someone an admin (or stop) | `make-admin friend@example.com` (or `remove-admin`) |
 
 Inside a container: `docker compose exec <app> flask --app app identity …`.
 
