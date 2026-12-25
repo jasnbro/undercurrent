@@ -1,8 +1,21 @@
 #!/usr/bin/env bash
 # Stand-in for `doppler run --project P --config C -- cmd...` in deploy tests:
+# or `doppler secrets get NAME --plain --project P --config C`:
 # exports KEY=value lines from $FAKE_DIR/doppler-<P>-<C>.env, then runs cmd.
 #   FAKE_DOPPLER_FAIL  1 = fail like an unknown project / not logged in
 set -uo pipefail
+if [[ "$1 $2" == "secrets get" ]]; then
+  name="$3" project="" config=""
+  shift 3
+  while (($#)); do
+    case "$1" in --project) project="$2"; shift ;; --config) config="$2"; shift ;; esac
+    shift
+  done
+  echo "doppler secrets get $name --project $project --config $config" >> "$FAKE_DIR/calls"
+  [[ "${FAKE_DOPPLER_FAIL:-}" == 1 ]] && exit 1
+  grep -E "^$name=" "$FAKE_DIR/doppler-$project-$config.env" 2>/dev/null | cut -d= -f2- | grep .
+  exit $?
+fi
 [[ "$1" == run ]] || { echo "fake-doppler: only 'run' is supported" >&2; exit 2; }
 shift
 project="" config=""

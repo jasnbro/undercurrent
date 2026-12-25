@@ -14,6 +14,23 @@ RECOVERY_DAYS = 1
 GRANTABLE_APPS = ("gym_log", "mindless_meals")
 
 
+def mask_email(email: str) -> str:
+    """"sam@example.com" -> "s•••@example.com". For pages a link opens: enough
+    for the right person to recognize, not a full address for anyone else."""
+    local, _, domain = email.partition("@")
+    return f"{local[0] if len(local) > 1 else ''}•••@{domain}"
+
+
+def passkey_label(display_name: str | None, email: str) -> str:
+    """The name a device or password manager shows for the passkey. Never the
+    email, and not its first half, which is the display name of anyone who
+    skipped the name box."""
+    name = (display_name or "").strip()
+    if not name or "@" in name or name.lower() == email.split("@")[0]:
+        return "Undercurrent account"
+    return name
+
+
 def send_invite(identity, email: str, apps: list[str], base_url: str) -> tuple[str, bool]:
     """Returns (link, whether it was emailed)."""
     from . import app_label

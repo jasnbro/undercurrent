@@ -5,6 +5,8 @@ set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 deploy="$here/../deploy.sh"; rollback="$here/../rollback.sh"
 pass=0; fail=0
+command -v age >/dev/null || { echo "age is required (sudo apt install age)"; exit 1; }
+KEYS="$(mktemp -d)"; age-keygen -o "$KEYS/key.txt" 2>/dev/null; RECIPIENT="$(age-keygen -y "$KEYS/key.txt")"
 
 setup() {
   T="$(mktemp -d)"
@@ -15,6 +17,7 @@ setup() {
   # The calling environment may set these (gym-log.yml sets APP=gym_log for
   # every job); each test starts from the default app unless it sets them.
   unset APP CONTAINER
+  export BACKUP_AGE_RECIPIENT="$RECIPIENT"
   export FAKE_CURRENT=aaaa1111 FAKE_HEAD=aaaa1111 FAKE_UNHEALTHY="" FAKE_DB_DOWN="" FAKE_MIGRATE_FAIL="" FAKE_TABLES=3
   echo 'DATABASE_URL="postgresql+psycopg2://mm_app:secret@postgres:5432/mindless_meals"' > "$T/svc/.env"
   echo "mindless_meals_old:latest" > "$T/fake/running"
@@ -31,7 +34,7 @@ setup; export FAKE_HEAD=bbbb2222
 quiet "$deploy" 1111111111111111aaaa; rc=$?
 check "happy path exits 0" test $rc -eq 0
 check "switched to new image" test "$(running)" = mindless_meals:111111111111
-check "backup written before migrating" bash -c "ls '$T/backups' | grep -q '^mindless_meals_.*\.sql\.gz$'"
+check "backup written before migrating" bash -c "ls '$T/backups' | grep -q '^mindless_meals_.*\.sql\.gz\.age$'"
 check "backup used the app's own role" grep -q 'pg_dump -U mm_app' "$FAKE_DIR/calls"
 check "migration applied" test -f "$FAKE_DIR/migrations"
 check "recorded ok in history" grep -q 'mindless_meals:111111111111 ok' "$T/svc/.deploy/history"
@@ -69,7 +72,7 @@ echo 'IDENTITY_DATABASE_URL="postgresql+psycopg2://undercurrent_identity_app:sec
 quiet "$deploy" 3c3c3c3c3c3c3c3c; rc=$?
 check "gym_log deploy exits 0" test $rc -eq 0
 check "gym_log: built its own folder" grep -q 'docker build .* -t gym_log:3c3c3c3c3c3c .*/gym_log$' "$FAKE_DIR/calls"
-check "gym_log: backed up its own database" bash -c "ls '$T/backups' | grep -q '^gym_log_.*\.sql\.gz$'"
+check "gym_log: backed up its own database" bash -c "ls '$T/backups' | grep -q '^gym_log_.*\.sql\.gz\.age$'"
 check "gym_log: backup used its own role" grep -q 'pg_dump -U gym_log_app' "$FAKE_DIR/calls"
 check "gym_log: image pinned" grep -q 'image: gym_log:3c3c3c3c3c3c' "$T/svc/compose.override.yml"
 unset APP CONTAINER
@@ -81,7 +84,7 @@ quiet "$deploy" 3d3d3d3d3d3d3d3d; rc=$?
 check "identity: deploy exits 0" test $rc -eq 0
 check "identity: migrated" grep -q identity-migrate "$FAKE_DIR/migrations"
 check "identity: backed up with its own role" grep -q 'pg_dump -U undercurrent_identity_app' "$FAKE_DIR/calls"
-check "identity: backup file written" bash -c "ls '$T/backups' | grep -q '^undercurrent_identity_.*\.sql\.gz$'"
+check "identity: backup file written" bash -c "ls '$T/backups' | grep -q '^undercurrent_identity_.*\.sql\.gz\.age$'"
 check "identity: migrated before the switch" bash -c "grep -n 'identity migrate\| up ' '$FAKE_DIR/calls' | head -1 | grep -q 'identity migrate'"
 check "identity: password never logged" bash -c "! grep -q s3cret '$T/out'"
 
@@ -151,6 +154,34 @@ printf 'IDENTITY_DATABASE_URL=postgresql+psycopg2://undercurrent_identity_app:p@
 quiet "$deploy" 3k3k3k3k3k3k3k3l; rc=$?
 check "doppler + identity settings: deploys and migrates identity" test $rc -eq 0 -a "$(grep -c identity-migrate "$FAKE_DIR/migrations")" -ge 1
 unset APP CONTAINER
+
+# 3l. Backups: encrypted, private, and required before anything changes
+setup; chmod 755 "$T/backups"
+echo 'IDENTITY_DATABASE_URL=postgresql+psycopg2://undercurrent_identity_app:p@postgres:5432/undercurrent_identity' >> "$T/svc/.env"
+quiet "$deploy" 3l3l3l3l3l3l3l3l; rc=$?
+check "backups: deploy exits 0" test $rc -eq 0
+check "backups: both databases encrypted, nothing in plain text" bash -c "test \$(ls '$T'/backups/*.sql.gz.age | wc -l) -eq 2 -a \$(ls '$T/backups' | wc -l) -eq 2"
+check "backups: the private key opens them" bash -c "age -d -i '$KEYS/key.txt' '$T'/backups/undercurrent_identity_*.age | zcat | grep -q 'fake pg_dump of undercurrent_identity'"
+check "backups: folder and files private to the user" bash -c "test \$(stat -c %a '$T/backups') = 700 && test -z \"\$(find '$T/backups' -type f ! -perm 600)\""
+
+setup; unset BACKUP_AGE_RECIPIENT; ln -s "$here/fake-doppler" "$T/bin/doppler"
+printf 'BACKUP_AGE_IDENTITY=never-ask-for-this\nBACKUP_AGE_RECIPIENT=%s\n' "$RECIPIENT" > "$FAKE_DIR/doppler-atlas-backups-prd.env"
+quiet "$deploy" 3m3m3m3m3m3m3m3m; rc=$?
+check "backups: uses the nightly key from Doppler, even with a .env" test $rc -eq 0 -a "$(find "$T/backups" -name '*.age' | wc -l)" -eq 1
+check "backups: never asks Doppler for the private key" bash -c "! grep -q BACKUP_AGE_IDENTITY '$FAKE_DIR/calls'"
+
+setup; unset BACKUP_AGE_RECIPIENT; echo "BACKUP_AGE_RECIPIENT=$RECIPIENT" >> "$T/svc/.env"
+quiet "$deploy" 3n3n3n3n3n3n3n3n; rc=$?
+check "backups: key from the app's settings works" test $rc -eq 0 -a "$(find "$T/backups" -name '*.age' | wc -l)" -eq 1
+
+for bad in "" "AGE-SECRET-KEY-1WRONG"; do
+  setup; export BACKUP_AGE_RECIPIENT="$bad"
+  quiet "$deploy" 3p3p3p3p3p3p3p3p; rc=$?
+  check "backups: no usable key ('${bad:0:14}') refuses" test $rc -ne 0
+  check "backups: says how to fix it" grep -q "Set BACKUP_AGE_RECIPIENT" "$T/out"
+  check "backups: never prints the bad value" bash -c "! grep -q 1WRONG '$T/out'"
+  check "backups: refused before building, nothing written" bash -c "! grep -q 'docker build' '$FAKE_DIR/calls' && test -z \"\$(ls -A '$T/backups')\" && test ! -f '$T/svc/compose.override.yml'"
+done
 
 # 4. Database unreachable -> clear error, nothing changed
 setup; export FAKE_DB_DOWN=1

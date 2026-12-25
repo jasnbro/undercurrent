@@ -33,6 +33,7 @@ setup
 quiet env BACKUP_DIR="$T/plain" "$scripts/backup.sh"; rc=$?
 check "plain: exits 0" test $rc -eq 0
 check "plain: defaults to mindless_meals" test "$(count "$T/plain" 'mindless_meals_*.sql.gz')" -eq 1
+check "plain: only this user can read it" test -z "$(find "$T/plain" -type f ! -perm 600)" -a "$(stat -c %a "$T/plain")" = 700
 check "plain: readable dump" bash -c "zcat '$T'/plain/*.sql.gz | grep -q 'fake dump of mindless_meals'"
 
 # 2. Retention deletes old dumps of this DB only, not a prefix-sharing DB

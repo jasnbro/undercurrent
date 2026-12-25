@@ -118,6 +118,10 @@ Inside a container: `docker compose exec <app> flask --app app identity …`.
 - Every `POST` must come from `https://undercurrentlabs.dev` or a
   subdomain. This covers the cross-subdomain case that SameSite=Lax
   doesn't.
+- **Emails** appear in full only to the person themselves and to admins.
+  Invite and recovery pages show `s•••@example.com`, and passkeys are saved
+  under the display name. Passkeys made before 2026-12-25 keep the email in
+  their label until they're replaced.
 - Raw session and link tokens are never stored. Passkeys are stored as
   public keys only.
 - `next=` redirects only go to paths on the same site.

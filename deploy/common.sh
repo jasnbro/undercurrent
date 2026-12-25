@@ -47,6 +47,18 @@ setting() {
   fi
 }
 
+# The age public key that encrypts pre-deploy backups: from the environment or
+# the app's settings, else the one the nightly backups already use, in Doppler.
+# Asks for the public key by name, so the private key never reaches a deploy.
+backup_recipient() {
+  local key="${BACKUP_AGE_RECIPIENT:-}"
+  [[ -n "$key" ]] || key="$(setting BACKUP_AGE_RECIPIENT)"
+  if [[ -z "$key" ]] && command -v "$DOPPLER" >/dev/null 2>&1; then
+    key="$("$DOPPLER" secrets get BACKUP_AGE_RECIPIENT --plain --project atlas-backups --config prd 2>/dev/null)" || key=""
+  fi
+  printf '%s' "$key"
+}
+
 take_lock() {
   mkdir -p "$STATE_DIR"
   exec 9>"$STATE_DIR/lock"

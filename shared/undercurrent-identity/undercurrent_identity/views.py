@@ -106,7 +106,7 @@ def make_blueprint(identity) -> Blueprint:
         if link is None or link.kind != kind:
             return page("link_invalid.html"), 410
         existing = store.get_user_by_email(link.email)
-        return page("link.html", token=token, link=link, existing=existing)
+        return page("link.html", token=token, link=link, existing=existing, masked_email=people.mask_email(link.email))
 
     @bp.get("/account")
     def account_page():
@@ -265,7 +265,7 @@ def make_blueprint(identity) -> Blueprint:
             existing = store.get_user_by_email(link.email)
             user_id = existing.id if existing else None
             email = link.email
-            name = (existing.display_name if existing else display_name) or email.split("@")[0]
+            name = existing.display_name if existing else display_name
         else:
             user = identity.current_user()
             if user is None:
@@ -277,6 +277,8 @@ def make_blueprint(identity) -> Blueprint:
                         "Admin accounts can add a passkey only within 10 minutes of signing in. "
                         "Sign out, sign back in, then add it.", 403)
             user_id, email, name = user.id, user.email, user.display_name
+        # Saved with the passkey on the person's device, so no email in it.
+        label = people.passkey_label(name, email)
         # WebAuthn needs a stable user handle; new users get theirs now and
         # keep it (it's stored with the challenge and becomes users.id).
         from .tokens import new_id
@@ -290,8 +292,8 @@ def make_blueprint(identity) -> Blueprint:
             rp_id=identity.rp_id,
             rp_name=identity.rp_name,
             user_id=handle.encode(),
-            user_name=email,
-            user_display_name=name,
+            user_name=label,
+            user_display_name=label,
             exclude_credentials=exclude,
             authenticator_selection=AuthenticatorSelectionCriteria(
                 resident_key=ResidentKeyRequirement.REQUIRED,
